@@ -15,9 +15,10 @@ import {
   type BaseClassId, type SpecialistId,
 } from '../rules/classes';
 import { abilitiesOf } from '../rules/abilities';
-import { CLAREZA_BASE, deathThreshold, deriveStats } from '../rules/derive';
+import { CLAREZA_BASE, deathThreshold } from '../rules/derive';
 import { DEFAULT_DURABILITY, DEFAULT_MOVEMENT, ITEM_TYPES, type ItemType } from '../model/types';
 import AbilityCard from './sheet/AbilityCard';
+import { LevelChart, RangeChart, Swatch, picks, projKeys, projection } from './ProjectionCharts';
 import ClassName, { SpecName } from './common/ClassName';
 
 const SECTIONS = [
@@ -63,25 +64,6 @@ const MIX_PAIRS = allTitles().filter((t) => t.a !== t.b);
 
 const projAttrs = (mid: number) => [ATTR_MAX, mid, ATTR_MIN];
 
-/** Níveis em sequência: `n` em `base` (incluindo o nível 1) e depois `m` em `other`. */
-const picks = (base: BaseClassId, n: number, other: BaseClassId = base, m = 0): BaseClassId[] =>
-  [...Array<BaseClassId>(n).fill(base), ...Array<BaseClassId>(m).fill(other)];
-
-/** Atributos que contam para o PV e o PE dessas classes: CON e os de PE delas. */
-function projKeys(classes: BaseClassId[]): AttrKey[] {
-  const keys = new Set<AttrKey>(['CON']);
-  for (const c of classes) { const k = CLASSES[c].peAttr; if (k) keys.add(k); }
-  return [...keys];
-}
-
-/** PV e PE máximos com esses níveis (o primeiro é a base), sem habilidades, com os atributos que contam valendo `v`. */
-function projection(levels: BaseClassId[], v: number) {
-  const attributes = emptyAttributes();
-  for (const k of projKeys(levels)) attributes[k] = v;
-  const d = deriveStats({ attributes, levels: levels.map((classId) => ({ classId, abilityId: null })), permanentLoss: { pv: 0, pe: 0 } });
-  return { pv: d.pvMax, pe: d.peMax };
-}
-
 /** Se dá para ter todos esses atributos no máximo (com os demais no mínimo) na compra de pontos. */
 const maxAffordable = (n: number) => n * ATTR_COST[ATTR_MAX] + (ATTR_KEYS.length - n) * ATTR_COST[ATTR_MIN] <= POINT_BUDGET;
 
@@ -104,18 +86,27 @@ function MixProjection({ mid, setMid }: { mid: number; setMid: (v: number) => vo
   const [hi, lo] = MIX_SPLIT;
   const vals = projAttrs(mid);
   const keys = projKeys([a, b]);
-  const name = (c: BaseClassId) => <strong style={{ color: CLASSES[c].color }}>{CLASSES[c].name}</strong>;
-  const rows = [[a, hi, b, lo], [a, lo, b, hi], [b, hi, a, lo], [b, lo, a, hi]] as const;
-  const row = (key: string, label: ReactNode, levels: BaseClassId[], cls?: string) => {
-    const p = vals.map((v) => projection(levels, v));
-    return (
-      <tr key={key} className={cls}>
-        <td className="nowrap">{label}</td>
-        {p.map((x, k) => <td key={`pv${k}`} className={k === 0 ? 'ref-proj-start pv' : 'pv'}>{x.pv}</td>)}
-        {p.map((x, k) => <td key={`pe${k}`} className={k === 0 ? 'ref-proj-start pe' : 'pe'}>{x.pe}</td>)}
-      </tr>
-    );
-  };
+  const keyList = keys.map((k) => ATTRIBUTES[k].short).join(', ');
+  const cases = ([[a, hi, b, lo], [a, lo, b, hi], [b, hi, a, lo], [b, lo, a, hi]] as const).map(([x, n, y, m]) => ({
+    key: `${x}${n}`, name: `${CLASSES[x].name} ${n} (base) + ${CLASSES[y].name} ${m}`, color: CLASSES[x].color,
+    label: <><span className="nowrap"><Swatch c={x} />{CLASSES[x].name} {n}</span> <span className="tiny muted">(base)</span> + <span className="nowrap"><Swatch c={y} />{CLASSES[y].name} {m}</span></>,
+    levels: picks(x, n, y, m), muted: false,
+  }));
+  const pures = [a, b].map((c) => ({
+    key: c, name: `Só ${CLASSES[c].name} ${hi + lo}`, color: CLASSES[c].color, muted: true,
+    label: <span className="muted"><Swatch c={c} />Só {CLASSES[c].name} {hi + lo}</span>,
+    levels: picks(c, hi + lo),
+  }));
+  const rows = [...cases, ...pures].map((r) => {
+    const p = vals.map((v) => projection(r.levels, v));
+    return { ...r, pv: p.map((x) => x.pv), pe: p.map((x) => x.pe) };
+  });
+  const cells = (r: (typeof rows)[number]) => (
+    <>
+      {r.pv.map((x, k) => <td key={`pv${k}`} className={k === 0 ? 'ref-proj-start pv' : 'pv'}>{x}</td>)}
+      {r.pe.map((x, k) => <td key={`pe${k}`} className={k === 0 ? 'ref-proj-start pe' : 'pe'}>{x}</td>)}
+    </>
+  );
   return (
     <>
       <div className="seg ref-class-seg" role="tablist" aria-label="Combinação">
@@ -127,34 +118,67 @@ function MixProjection({ mid, setMid }: { mid: number; setMid: (v: number) => vo
       </div>
       <div className="ref-proj-head">
         <strong><SpecName a={a} b={b}>{title}</SpecName></strong>
-        <span className="small secondary">{CLASSES[a].name} + {CLASSES[b].name} · nível {hi + lo} · atributos: {keys.map((k) => ATTRIBUTES[k].short).join(', ')}</span>
+        <span className="small secondary">{CLASSES[a].name} + {CLASSES[b].name} · nível {hi + lo} · atributos que contam: {keyList}</span>
       </div>
       <MidPicker mid={mid} setMid={setMid} />
-      <div className="ref-table-wrap">
-        <table className="ref-table ref-proj">
-          <thead>
-            <tr>
-              <th rowSpan={2}>Níveis</th>
-              <th colSpan={vals.length} className="ref-proj-group">PV máximo</th>
-              <th colSpan={vals.length} className="ref-proj-group">PE máximo</th>
-            </tr>
-            <tr>
-              {[0, 1].map((g) => vals.map((v, k) => <th key={`${g}-${k}`} className={k === 0 ? 'ref-proj-start' : undefined}>{fmtMod(v)}</th>))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(([x, n, y, m]) => row(`${x}${n}`, <>{name(x)} {n} <span className="tiny muted">(base)</span> + {name(y)} {m}</>, picks(x, n, y, m)))}
-          </tbody>
-          <tbody>
-            {[a, b].map((c) => row(c, <span className="muted">Só {CLASSES[c].name} {hi + lo} (comparação)</span>, picks(c, hi + lo), 'ref-proj-ref'))}
-          </tbody>
-        </table>
+      <div className="chart-legend small secondary">
+        <span><i className="rc-key-range" /> de {fmtMod(ATTR_MIN)} a {fmtMod(ATTR_MAX)} nos atributos</span>
+        <span><i className="rc-key-dot" /> com {fmtMod(mid)} (o número ao lado)</span>
       </div>
-      <p className="small secondary mt">
-        “(base)” é a classe do nível 1, que dá os PV e PE iniciais. Os atributos que contam ({keys.map((k) => ATTRIBUTES[k].short).join(', ')}) valem o número do topo da coluna.
-        No nível {hi + lo}, a ordem dos outros níveis não muda o total.
-        {!maxAffordable(keys.length) && <> Com {keys.length} atributos, a coluna {fmtMod(ATTR_MAX)} é só o teto: não cabe na compra de pontos.</>}
+      <RangeChart rows={rows} vals={vals} />
+      <p className="small secondary">
+        “(base)” é a classe do nível 1, que dá os PV e PE iniciais. No nível {hi + lo}, a ordem dos outros níveis não muda o total.
+        {!maxAffordable(keys.length) && <> Com {keys.length} atributos que contam, o {fmtMod(ATTR_MAX)} em todos é só o teto: não cabe na compra de pontos.</>}
       </p>
+      <details className="ref-details">
+        <summary>Ver tabela</summary>
+        <div className="ref-table-wrap">
+          <table className="ref-table ref-proj">
+            <thead>
+              <tr>
+                <th rowSpan={2}>Níveis</th>
+                <th colSpan={vals.length} className="ref-proj-group">PV máximo</th>
+                <th colSpan={vals.length} className="ref-proj-group">PE máximo</th>
+              </tr>
+              <tr>
+                {[0, 1].map((g) => vals.map((v, k) => <th key={`${g}-${k}`} className={k === 0 ? 'ref-proj-start' : undefined}>{fmtMod(v)}</th>))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.filter((r) => !r.muted).map((r) => <tr key={r.key}><td className="nowrap">{r.label}</td>{cells(r)}</tr>)}
+            </tbody>
+            <tbody>
+              {rows.filter((r) => r.muted).map((r) => <tr key={r.key} className="ref-proj-ref"><td className="nowrap">{r.label}</td>{cells(r)}</tr>)}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </>
+  );
+}
+
+/** Linhas de PV e PE do nível 1 ao 9 das classes base, com o valor dos atributos à escolha. */
+function BaseProjection() {
+  const [v, setV] = useState(0);
+  const levels = Array.from({ length: SPECIALIST_LEVEL }, (_, i) => i + 1);
+  const data = CLASS_IDS.map((c) => ({ id: c, p: levels.map((n) => projection(picks(c, n), v)) }));
+  return (
+    <>
+      <div className="row-wrap small secondary ref-proj-mid">
+        <span>Atributos (CON e o de PE da classe):</span>
+        <div className="seg" role="radiogroup" aria-label="Valor dos atributos">
+          {Array.from({ length: ATTR_MAX - ATTR_MIN + 1 }, (_, i) => ATTR_MIN + i).map((x) => (
+            <button key={x} role="radio" aria-checked={x === v} className={x === v ? 'on-inherit' : ''} onClick={() => setV(x)}>{fmtMod(x)}</button>
+          ))}
+        </div>
+      </div>
+      <div className="chart-legend small secondary">
+        {CLASS_IDS.map((c) => <span key={c}><i className="chart-key" style={{ background: CLASSES[c].color }} />{CLASSES[c].name}</span>)}
+      </div>
+      <div className="chart-pair">
+        <LevelChart title="PV máximo por nível" series={data.map((d) => ({ id: d.id, values: d.p.map((x) => x.pv) }))} />
+        <LevelChart title="PE máximo por nível" series={data.map((d) => ({ id: d.id, values: d.p.map((x) => x.pe) }))} />
+      </div>
     </>
   );
 }
@@ -583,49 +607,55 @@ function ClassesSec({ go }: { go: (id: SectionId) => void }) {
       </Callout>
 
       <Sub>Projeção de PV e PE</Sub>
-      <MidPicker mid={mid} setMid={setMid} />
-      <div className="ref-table-wrap">
-        <table className="ref-table ref-proj">
-          <thead>
-            <tr>
-              <th rowSpan={2}>Classe</th><th rowSpan={2}>Atributos</th>
-              <th colSpan={PROJ_LEVELS.length} className="ref-proj-group">PV máximo</th>
-              <th colSpan={PROJ_LEVELS.length} className="ref-proj-group">PE máximo</th>
-            </tr>
-            <tr>
-              {[0, 1].map((g) => PROJ_LEVELS.map((n) => <th key={`${g}-${n}`} className={n === PROJ_LEVELS[0] ? 'ref-proj-start' : undefined}>Nv. {n}</th>))}
-            </tr>
-          </thead>
-          {CLASS_IDS.map((c) => {
-            const i = CLASSES[c];
-            return (
-              <tbody key={c}>
-                {projAttrs(mid).map((v, row, all) => {
-                  const p = PROJ_LEVELS.map((n) => projection(picks(c, n), v));
-                  return (
-                    <tr key={row}>
-                      {row === 0 && (
-                        <td rowSpan={all.length}>
-                          <strong style={{ color: i.color }}>{i.name}</strong>
-                          <div className="tiny muted nowrap">PV: CON · PE: {i.peAttr ? ATTRIBUTES[i.peAttr].short : 'fixo'}</div>
-                        </td>
-                      )}
-                      <td className="nowrap">{fmtMod(v)}</td>
-                      {p.map((x, k) => <td key={`pv${k}`} className={k === 0 ? 'ref-proj-start pv' : 'pv'}>{x.pv}</td>)}
-                      {p.map((x, k) => <td key={`pe${k}`} className={k === 0 ? 'ref-proj-start pe' : 'pe'}>{x.pe}</td>)}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            );
-          })}
-        </table>
-      </div>
-      <p className="small secondary mt">
-        Personagem que fica na mesma classe do nível 1 em diante, com CON e o atributo de PE da classe valendo {fmtMod(ATTR_MAX)} (o máximo), {fmtMod(mid)} ou {fmtMod(ATTR_MIN)} (o mínimo).
+      <p className="small secondary">
+        Personagem que fica na mesma classe do nível 1 em diante. Passe o mouse ou o dedo no gráfico para ver os valores de cada nível.
+      </p>
+      <BaseProjection />
+      <p className="small secondary">
         Dois atributos em {fmtMod(ATTR_MAX)} só cabem na compra de pontos com todos os outros em {fmtMod(ATTR_MIN)}.
         Não conta habilidades que aumentam PV ou PE nem perdas permanentes.
       </p>
+      <details className="ref-details">
+        <summary>Ver tabela (níveis {PROJ_LEVELS.join(', ')})</summary>
+        <MidPicker mid={mid} setMid={setMid} />
+        <div className="ref-table-wrap">
+          <table className="ref-table ref-proj">
+            <thead>
+              <tr>
+                <th rowSpan={2}>Classe</th><th rowSpan={2}>Atributos</th>
+                <th colSpan={PROJ_LEVELS.length} className="ref-proj-group">PV máximo</th>
+                <th colSpan={PROJ_LEVELS.length} className="ref-proj-group">PE máximo</th>
+              </tr>
+              <tr>
+                {[0, 1].map((g) => PROJ_LEVELS.map((n) => <th key={`${g}-${n}`} className={n === PROJ_LEVELS[0] ? 'ref-proj-start' : undefined}>Nv. {n}</th>))}
+              </tr>
+            </thead>
+            {CLASS_IDS.map((c) => {
+              const i = CLASSES[c];
+              return (
+                <tbody key={c}>
+                  {projAttrs(mid).map((v, row, all) => {
+                    const p = PROJ_LEVELS.map((n) => projection(picks(c, n), v));
+                    return (
+                      <tr key={row}>
+                        {row === 0 && (
+                          <td rowSpan={all.length}>
+                            <strong style={{ color: i.color }}>{i.name}</strong>
+                            <div className="tiny muted nowrap">PV: CON · PE: {i.peAttr ? ATTRIBUTES[i.peAttr].short : 'fixo'}</div>
+                          </td>
+                        )}
+                        <td className="nowrap">{fmtMod(v)}</td>
+                        {p.map((x, k) => <td key={`pv${k}`} className={k === 0 ? 'ref-proj-start pv' : 'pv'}>{x.pv}</td>)}
+                        {p.map((x, k) => <td key={`pe${k}`} className={k === 0 ? 'ref-proj-start pe' : 'pe'}>{x.pe}</td>)}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              );
+            })}
+          </table>
+        </div>
+      </details>
 
       <Sub>Projeção com duas classes</Sub>
       <p className="small secondary">

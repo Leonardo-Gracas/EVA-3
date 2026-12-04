@@ -15,6 +15,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '3.4.0',
+    date: '2026-12-04',
+    title: 'Gráficos de PV e PE nas regras',
+    notes: [
+      'Nas Regras, em Classes e níveis, a projeção de PV e PE das classes base virou gráfico: uma linha por classe, do nível 1 ao 9, com os atributos à sua escolha de −1 a +4.',
+      'A projeção com duas classes também ganhou gráfico: cada caso mostra uma faixa do pior ao melhor atributo e um ponto no cenário do meio.',
+      'Passe o mouse ou o dedo nos gráficos para ver os números. As tabelas continuam disponíveis em "Ver tabela".',
+    ],
+  },
+  {
     version: '3.3.2',
     date: '2026-12-04',
     title: 'Projeção de PV e PE com duas classes',
