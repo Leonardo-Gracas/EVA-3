@@ -15,6 +15,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '3.3.1',
+    date: '2026-12-04',
+    title: 'Projeção de PV e PE nas regras',
+    notes: [
+      'Nas Regras, em Classes e níveis, uma tabela mostra o PV e o PE máximos de cada classe base nos níveis 1, 3, 6 e 9, com atributos no máximo (+4), zerados e no mínimo (−1).',
+    ],
+  },
+  {
     version: '3.3.0',
     date: '2026-12-04',
     title: 'Combatente: Revolta no lugar da Postura Defensiva',

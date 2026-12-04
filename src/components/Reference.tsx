@@ -15,7 +15,7 @@ import {
   type BaseClassId, type SpecialistId,
 } from '../rules/classes';
 import { abilitiesOf } from '../rules/abilities';
-import { CLAREZA_BASE, deathThreshold } from '../rules/derive';
+import { CLAREZA_BASE, deathThreshold, deriveStats } from '../rules/derive';
 import { DEFAULT_DURABILITY, DEFAULT_MOVEMENT, ITEM_TYPES, type ItemType } from '../model/types';
 import AbilityCard from './sheet/AbilityCard';
 import ClassName, { SpecName } from './common/ClassName';
@@ -52,6 +52,19 @@ const EXAMPLES: Array<{ name: string; hint: string; attrs: Partial<Attributes> }
 ];
 
 const exampleAttrs = (p: Partial<Attributes>): Attributes => ({ ...emptyAttributes(), ...p });
+
+/** Níveis e valores de atributo mostrados na projeção de PV e PE. */
+const PROJ_LEVELS = [1, 3, 6, 9];
+const PROJ_ATTRS = [ATTR_MAX, 0, ATTR_MIN];
+
+/** PV e PE máximos de quem fica só em `c` até o nível `n`, sem habilidades, com CON e o atributo de PE valendo `v`. */
+function projection(c: BaseClassId, n: number, v: number) {
+  const info = CLASSES[c];
+  const attributes = { ...emptyAttributes(), CON: v, ...(info.peAttr ? { [info.peAttr]: v } : {}) };
+  const levels = Array.from({ length: n }, () => ({ classId: c, abilityId: null }));
+  const d = deriveStats({ attributes, levels, permanentLoss: { pv: 0, pe: 0 } });
+  return { pv: d.pvMax, pe: d.peMax };
+}
 
 export default function Reference() {
   const root = useRef<HTMLDivElement>(null);
@@ -474,6 +487,49 @@ function ClassesSec({ go }: { go: (id: SectionId) => void }) {
         Um {cb.name} com CON +{exCon} começa com {cb.pvInitial} + {exCon} = <strong>{cb.pvInitial + exCon} PV</strong> e {cb.peInitial} PE.
         No nível 2, se continuar {cb.name}, ganha {cb.pvPerLevel} + {exCon} = <strong>+{cb.pvPerLevel + exCon} PV</strong> e <strong>+{cb.pePerLevel} PE</strong>.
       </Callout>
+
+      <Sub>Projeção de PV e PE</Sub>
+      <div className="ref-table-wrap">
+        <table className="ref-table ref-proj">
+          <thead>
+            <tr>
+              <th rowSpan={2}>Classe</th><th rowSpan={2}>Atributos</th>
+              <th colSpan={PROJ_LEVELS.length} className="ref-proj-group">PV máximo</th>
+              <th colSpan={PROJ_LEVELS.length} className="ref-proj-group">PE máximo</th>
+            </tr>
+            <tr>
+              {[0, 1].map((g) => PROJ_LEVELS.map((n) => <th key={`${g}-${n}`} className={n === PROJ_LEVELS[0] ? 'ref-proj-start' : undefined}>Nv. {n}</th>))}
+            </tr>
+          </thead>
+          {CLASS_IDS.map((c) => {
+            const i = CLASSES[c];
+            return (
+              <tbody key={c}>
+                {PROJ_ATTRS.map((v, row) => {
+                  const p = PROJ_LEVELS.map((n) => projection(c, n, v));
+                  return (
+                    <tr key={v}>
+                      {row === 0 && (
+                        <td rowSpan={PROJ_ATTRS.length}>
+                          <strong style={{ color: i.color }}>{i.name}</strong>
+                          <div className="tiny muted nowrap">PV: CON · PE: {i.peAttr ? ATTRIBUTES[i.peAttr].short : 'fixo'}</div>
+                        </td>
+                      )}
+                      <td className="nowrap">{fmtMod(v)}</td>
+                      {p.map((x, k) => <td key={`pv${k}`} className={k === 0 ? 'ref-proj-start pv' : 'pv'}>{x.pv}</td>)}
+                      {p.map((x, k) => <td key={`pe${k}`} className={k === 0 ? 'ref-proj-start pe' : 'pe'}>{x.pe}</td>)}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            );
+          })}
+        </table>
+      </div>
+      <p className="small secondary mt">
+        Personagem que fica na mesma classe do nível 1 em diante, com CON e o atributo de PE da classe valendo {fmtMod(ATTR_MAX)} (o máximo), 0 ou {fmtMod(ATTR_MIN)} (o mínimo).
+        Não conta habilidades que aumentam PV ou PE nem perdas permanentes.
+      </p>
 
       <p className="small secondary mt">Para ver as habilidades de cada classe, vá até <Link to="habilidades" go={go}>Habilidades</Link>.</p>
     </Section>
