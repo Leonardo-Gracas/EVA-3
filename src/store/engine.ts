@@ -873,6 +873,9 @@ function apply(s: TableState, actor: Actor, a: GameAction, ctx: EngineCtx): stri
           extra = `: FÉ ${roll.total} → cura ${heal.total} PV (${dice}d4: ${heal.dice.map((x) => x.value).join(', ')}${capped})`;
         }
       }
+      if (ab!.id === 'bravura' && pe > d.classLevels.combatente) {
+        fail(`Bravura converte no máximo ${d.classLevels.combatente} PE por rodada (seu nível de Combatente).`);
+      }
       if (pe > c.current.pe) fail(`PE insuficiente (${c.current.pe} disponível).`);
       c.current.pe -= pe;
       if (ab!.id === 'bravura') {

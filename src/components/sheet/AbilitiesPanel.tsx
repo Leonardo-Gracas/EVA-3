@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Sparkles, TrendingUp } from 'lucide-react';
 import type { Character } from '../../model/types';
 import type { Derived } from '../../rules/derive';
-import { deriveStats } from '../../rules/derive';
+import { classLevelsOf, deriveStats } from '../../rules/derive';
 import { BENCAO, bencaoCost, bencaoExtrasFor, type Ability } from '../../rules/abilities';
 import { MAX_LEVEL, SPECIALIST_LEVEL, isSpecialist, type ClassId } from '../../rules/classes';
 import { abilityOptions, classesAvailable } from '../../rules/validate';
@@ -65,6 +65,8 @@ function UseAbilityModal({ ch, ability, onClose }: { ch: Character; ability: Abi
   // Na Benção o PE enviado é o teto: 3 do teste + 2 por d4 extra que o jogador topar.
   const peN = bencao ? bencaoCost(1 + extrasN) : parseInt(pe, 10) || 0;
   const pvN = bencao ? 0 : parseInt(pv, 10) || 0;
+  const bravuraMax = special === 'bravura' ? classLevelsOf(ch.levels).combatente : null;
+  const overBravura = bravuraMax !== null && peN > bravuraMax;
 
   const go = async () => {
     const r = await act({ type: 'ability/use', characterId: ch.id, abilityId: ability.id, pe: peN, pv: special ? 0 : pvN, note: note.trim() || undefined }, `${ability.name} usada.`);
@@ -73,7 +75,7 @@ function UseAbilityModal({ ch, ability, onClose }: { ch: Character; ability: Abi
 
   return (
     <Modal open title={`Usar ${ability.name}`} onClose={onClose}
-      footer={<><button className="btn" onClick={onClose}>Cancelar</button><button className="btn btn-primary" disabled={peN > ch.current.pe} onClick={go}>Usar</button></>}>
+      footer={<><button className="btn" onClick={onClose}>Cancelar</button><button className="btn btn-primary" disabled={peN > ch.current.pe || overBravura} onClick={go}>Usar</button></>}>
       <div className="col gap-lg">
         <p className="secondary pre small">{ability.text}</p>
         {bencao ? (
@@ -103,6 +105,11 @@ function UseAbilityModal({ ch, ability, onClose }: { ch: Character; ability: Abi
           )}
         </div>}
         {ability.id === 'oracao' && <p className="small gold">Recupera 1d6 + {2 * ch.attributes.FE} (dobro da FÉ) de PE, rolado automaticamente.</p>}
+        {bravuraMax !== null && (
+          <p className="small" style={overBravura ? { color: 'var(--error)' } : undefined}>
+            Limite: {bravuraMax} PE por rodada (seu nível de Combatente).
+          </p>
+        )}
         {peN > ch.current.pe && <p className="small" style={{ color: 'var(--error)' }}>PE insuficiente.</p>}
         <div className="field">
           <label className="label">Nota (alvo, efeito extra…)</label>

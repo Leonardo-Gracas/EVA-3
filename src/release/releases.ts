@@ -15,6 +15,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '3.5.0',
+    date: '2026-12-04',
+    title: 'Bravura com limite por rodada',
+    notes: [
+      'Bravura converte no máximo um número de PE igual ao seu nível de Combatente por rodada.',
+      'A tela de uso da Bravura mostra o limite e não deixa converter mais que ele de uma vez.',
+    ],
+  },
+  {
     version: '3.4.1',
     date: '2026-12-04',
     title: 'Projeção com duas classes: atributos de −1 a +4',

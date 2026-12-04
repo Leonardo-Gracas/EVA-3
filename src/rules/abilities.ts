@@ -223,7 +223,7 @@ const A: Ability[] = [
   {
     id: 'bravura', classId: 'combatente', name: 'Bravura', minClassLevel: 6, passive: false,
     costNote: '1 PE → 2 PV',
-    text: 'Como ação livre, converta pontos de PE em PV. A proporção de conversão é de 1 PE por 2 PV.',
+    text: 'Como ação livre, converta pontos de PE em PV. A proporção de conversão é de 1 PE por 2 PV. Por rodada, converte no máximo um número de PE igual ao seu nível de Combatente.',
   },
   {
     id: 'furia', classId: 'combatente', name: 'Fúria', minClassLevel: 6, passive: false, peCost: 3,
