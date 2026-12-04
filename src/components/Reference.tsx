@@ -56,35 +56,37 @@ const exampleAttrs = (p: Partial<Attributes>): Attributes => ({ ...emptyAttribut
 
 /** Níveis mostrados na projeção de PV e PE das classes puras. */
 const PROJ_LEVELS = [1, 3, 6, 9];
-/** Valores que o cenário do meio da projeção pode assumir. */
-const PROJ_MIDS = [0, 1, 2, 3];
+/** Todos os valores possíveis de um atributo, do mínimo ao máximo. */
+const ATTR_VALUES = Array.from({ length: ATTR_MAX - ATTR_MIN + 1 }, (_, i) => ATTR_MIN + i);
 /** Níveis na classe base e na outra, na projeção de classes misturadas. */
 const MIX_SPLIT = [6, 3] as const;
 const MIX_PAIRS = allTitles().filter((t) => t.a !== t.b);
 
-const projAttrs = (mid: number) => [ATTR_MAX, mid, ATTR_MIN];
+/** Colunas das tabelas de projeção: o máximo, o valor escolhido e o mínimo (sem repetir). */
+const projAttrs = (v: number) => [...new Set([ATTR_MAX, v, ATTR_MIN])];
 
 /** Se dá para ter todos esses atributos no máximo (com os demais no mínimo) na compra de pontos. */
 const maxAffordable = (n: number) => n * ATTR_COST[ATTR_MAX] + (ATTR_KEYS.length - n) * ATTR_COST[ATTR_MIN] <= POINT_BUDGET;
 
-function MidPicker({ mid, setMid }: { mid: number; setMid: (v: number) => void }) {
+function AttrPicker({ label, value, set }: { label: string; value: number; set: (v: number) => void }) {
   return (
-    <div className="row-wrap small secondary ref-proj-mid">
-      <span>Cenário do meio:</span>
-      <div className="seg" role="radiogroup" aria-label="Valor do cenário do meio">
-        {PROJ_MIDS.map((v) => (
-          <button key={v} role="radio" aria-checked={v === mid} className={v === mid ? 'on-inherit' : ''} onClick={() => setMid(v)}>{fmtMod(v)}</button>
+    <div className="row-wrap small secondary ref-proj-pick">
+      <span>{label}</span>
+      <div className="seg" role="radiogroup" aria-label={label}>
+        {ATTR_VALUES.map((v) => (
+          <button key={v} role="radio" aria-checked={v === value} className={v === value ? 'on-inherit' : ''} onClick={() => set(v)}>{fmtMod(v)}</button>
         ))}
       </div>
     </div>
   );
 }
 
-function MixProjection({ mid, setMid }: { mid: number; setMid: (v: number) => void }) {
+function MixProjection() {
   const [pair, setPair] = useState(0);
+  const [at, setAt] = useState(0);
   const { a, b, title } = MIX_PAIRS[pair];
   const [hi, lo] = MIX_SPLIT;
-  const vals = projAttrs(mid);
+  const vals = projAttrs(at);
   const keys = projKeys([a, b]);
   const keyList = keys.map((k) => ATTRIBUTES[k].short).join(', ');
   const cases = ([[a, hi, b, lo], [a, lo, b, hi], [b, hi, a, lo], [b, lo, a, hi]] as const).map(([x, n, y, m]) => ({
@@ -120,12 +122,12 @@ function MixProjection({ mid, setMid }: { mid: number; setMid: (v: number) => vo
         <strong><SpecName a={a} b={b}>{title}</SpecName></strong>
         <span className="small secondary">{CLASSES[a].name} + {CLASSES[b].name} · nível {hi + lo} · atributos que contam: {keyList}</span>
       </div>
-      <MidPicker mid={mid} setMid={setMid} />
+      <AttrPicker label={`Atributos (${keyList}):`} value={at} set={setAt} />
       <div className="chart-legend small secondary">
         <span><i className="rc-key-range" /> de {fmtMod(ATTR_MIN)} a {fmtMod(ATTR_MAX)} nos atributos</span>
-        <span><i className="rc-key-dot" /> com {fmtMod(mid)} (o número ao lado)</span>
+        <span><i className="rc-key-dot" /> com {fmtMod(at)} (o número ao lado)</span>
       </div>
-      <RangeChart rows={rows} vals={vals} />
+      <RangeChart rows={rows} vals={vals} at={at} />
       <p className="small secondary">
         “(base)” é a classe do nível 1, que dá os PV e PE iniciais. No nível {hi + lo}, a ordem dos outros níveis não muda o total.
         {!maxAffordable(keys.length) && <> Com {keys.length} atributos que contam, o {fmtMod(ATTR_MAX)} em todos é só o teto: não cabe na compra de pontos.</>}
@@ -164,14 +166,7 @@ function BaseProjection() {
   const data = CLASS_IDS.map((c) => ({ id: c, p: levels.map((n) => projection(picks(c, n), v)) }));
   return (
     <>
-      <div className="row-wrap small secondary ref-proj-mid">
-        <span>Atributos (CON e o de PE da classe):</span>
-        <div className="seg" role="radiogroup" aria-label="Valor dos atributos">
-          {Array.from({ length: ATTR_MAX - ATTR_MIN + 1 }, (_, i) => ATTR_MIN + i).map((x) => (
-            <button key={x} role="radio" aria-checked={x === v} className={x === v ? 'on-inherit' : ''} onClick={() => setV(x)}>{fmtMod(x)}</button>
-          ))}
-        </div>
-      </div>
+      <AttrPicker label="Atributos (CON e o de PE da classe):" value={v} set={setV} />
       <div className="chart-legend small secondary">
         {CLASS_IDS.map((c) => <span key={c}><i className="chart-key" style={{ background: CLASSES[c].color }} />{CLASSES[c].name}</span>)}
       </div>
@@ -179,6 +174,50 @@ function BaseProjection() {
         <LevelChart title="PV máximo por nível" series={data.map((d) => ({ id: d.id, values: d.p.map((x) => x.pv) }))} />
         <LevelChart title="PE máximo por nível" series={data.map((d) => ({ id: d.id, values: d.p.map((x) => x.pe) }))} />
       </div>
+      <p className="small secondary">
+        Dois atributos em {fmtMod(ATTR_MAX)} só cabem na compra de pontos com todos os outros em {fmtMod(ATTR_MIN)}.
+        Não conta habilidades que aumentam PV ou PE nem perdas permanentes.
+      </p>
+      <details className="ref-details">
+        <summary>Ver tabela (níveis {PROJ_LEVELS.join(', ')})</summary>
+        <div className="ref-table-wrap">
+          <table className="ref-table ref-proj">
+            <thead>
+              <tr>
+                <th rowSpan={2}>Classe</th><th rowSpan={2}>Atributos</th>
+                <th colSpan={PROJ_LEVELS.length} className="ref-proj-group">PV máximo</th>
+                <th colSpan={PROJ_LEVELS.length} className="ref-proj-group">PE máximo</th>
+              </tr>
+              <tr>
+                {[0, 1].map((g) => PROJ_LEVELS.map((n) => <th key={`${g}-${n}`} className={n === PROJ_LEVELS[0] ? 'ref-proj-start' : undefined}>Nv. {n}</th>))}
+              </tr>
+            </thead>
+            {CLASS_IDS.map((c) => {
+              const i = CLASSES[c];
+              return (
+                <tbody key={c}>
+                  {projAttrs(v).map((x, row, all) => {
+                    const p = PROJ_LEVELS.map((n) => projection(picks(c, n), x));
+                    return (
+                      <tr key={row}>
+                        {row === 0 && (
+                          <td rowSpan={all.length}>
+                            <strong style={{ color: i.color }}>{i.name}</strong>
+                            <div className="tiny muted nowrap">PV: CON · PE: {i.peAttr ? ATTRIBUTES[i.peAttr].short : 'fixo'}</div>
+                          </td>
+                        )}
+                        <td className="nowrap">{fmtMod(x)}</td>
+                        {p.map((q, k) => <td key={`pv${k}`} className={k === 0 ? 'ref-proj-start pv' : 'pv'}>{q.pv}</td>)}
+                        {p.map((q, k) => <td key={`pe${k}`} className={k === 0 ? 'ref-proj-start pe' : 'pe'}>{q.pe}</td>)}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              );
+            })}
+          </table>
+        </div>
+      </details>
     </>
   );
 }
@@ -565,7 +604,6 @@ function TestesSec() {
 function ClassesSec({ go }: { go: (id: SectionId) => void }) {
   const cb = CLASSES.combatente;
   const exCon = 2;
-  const [mid, setMid] = useState(0);
   return (
     <Section id="classes" title="Classes e níveis" lead={`Cada nível, de 1 a ${MAX_LEVEL}, vai para uma classe e traz uma habilidade dela. Um personagem pode ter no máximo ${MAX_CLASSES} classes.`}>
       <ul className="ref-list">
@@ -611,57 +649,12 @@ function ClassesSec({ go }: { go: (id: SectionId) => void }) {
         Personagem que fica na mesma classe do nível 1 em diante. Passe o mouse ou o dedo no gráfico para ver os valores de cada nível.
       </p>
       <BaseProjection />
-      <p className="small secondary">
-        Dois atributos em {fmtMod(ATTR_MAX)} só cabem na compra de pontos com todos os outros em {fmtMod(ATTR_MIN)}.
-        Não conta habilidades que aumentam PV ou PE nem perdas permanentes.
-      </p>
-      <details className="ref-details">
-        <summary>Ver tabela (níveis {PROJ_LEVELS.join(', ')})</summary>
-        <MidPicker mid={mid} setMid={setMid} />
-        <div className="ref-table-wrap">
-          <table className="ref-table ref-proj">
-            <thead>
-              <tr>
-                <th rowSpan={2}>Classe</th><th rowSpan={2}>Atributos</th>
-                <th colSpan={PROJ_LEVELS.length} className="ref-proj-group">PV máximo</th>
-                <th colSpan={PROJ_LEVELS.length} className="ref-proj-group">PE máximo</th>
-              </tr>
-              <tr>
-                {[0, 1].map((g) => PROJ_LEVELS.map((n) => <th key={`${g}-${n}`} className={n === PROJ_LEVELS[0] ? 'ref-proj-start' : undefined}>Nv. {n}</th>))}
-              </tr>
-            </thead>
-            {CLASS_IDS.map((c) => {
-              const i = CLASSES[c];
-              return (
-                <tbody key={c}>
-                  {projAttrs(mid).map((v, row, all) => {
-                    const p = PROJ_LEVELS.map((n) => projection(picks(c, n), v));
-                    return (
-                      <tr key={row}>
-                        {row === 0 && (
-                          <td rowSpan={all.length}>
-                            <strong style={{ color: i.color }}>{i.name}</strong>
-                            <div className="tiny muted nowrap">PV: CON · PE: {i.peAttr ? ATTRIBUTES[i.peAttr].short : 'fixo'}</div>
-                          </td>
-                        )}
-                        <td className="nowrap">{fmtMod(v)}</td>
-                        {p.map((x, k) => <td key={`pv${k}`} className={k === 0 ? 'ref-proj-start pv' : 'pv'}>{x.pv}</td>)}
-                        {p.map((x, k) => <td key={`pe${k}`} className={k === 0 ? 'ref-proj-start pe' : 'pe'}>{x.pe}</td>)}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              );
-            })}
-          </table>
-        </div>
-      </details>
 
       <Sub>Projeção com duas classes</Sub>
       <p className="small secondary">
         Personagem no nível {MIX_SPLIT[0] + MIX_SPLIT[1]} com {MIX_SPLIT[0]} níveis numa classe e {MIX_SPLIT[1]} na outra. Escolha a combinação.
       </p>
-      <MixProjection mid={mid} setMid={setMid} />
+      <MixProjection />
 
       <p className="small secondary mt">Para ver as habilidades de cada classe, vá até <Link to="habilidades" go={go}>Habilidades</Link>.</p>
     </Section>

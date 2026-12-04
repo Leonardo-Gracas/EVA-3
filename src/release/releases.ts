@@ -15,6 +15,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '3.4.1',
+    date: '2026-12-04',
+    title: 'Projeção com duas classes: atributos de −1 a +4',
+    notes: [
+      'No gráfico de duas classes, os atributos agora vão de −1 a +4: o ponto anda pela faixa de uma ponta à outra.',
+      'A tabela das classes base acompanha o valor escolhido no gráfico.',
+    ],
+  },
+  {
     version: '3.4.0',
     date: '2026-12-04',
     title: 'Gráficos de PV e PE nas regras',

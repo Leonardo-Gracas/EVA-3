@@ -150,34 +150,34 @@ export interface RangeRow {
   color: string;
   /** Linha de comparação, mais apagada. */
   muted?: boolean;
-  /** Valores na ordem de `vals` (máximo, meio, mínimo). */
+  /** Valores na ordem de `vals` (do máximo ao mínimo dos atributos). */
   pv: number[];
   pe: number[];
 }
 
-function RangeCell({ values, vals, top, ticks, color, unit, label }: {
-  values: number[]; vals: number[]; top: number; ticks: number[]; color: string; unit: string; label: string;
+function RangeCell({ values, vals, at, top, ticks, color, unit, label }: {
+  values: number[]; vals: number[]; at: number; top: number; ticks: number[]; color: string; unit: string; label: string;
 }) {
   const [open, setOpen] = useState(false);
   const pct = (v: number) => `${(v / top) * 100}%`;
-  const lo = Math.min(...values), hi = Math.max(...values), mid = values[1];
+  const lo = Math.min(...values), hi = Math.max(...values), cur = values[vals.indexOf(at)];
   return (
     <div className="rc-cell">
       <div className="rc-track" tabIndex={0} aria-label={`${label}, ${unit}: ${vals.map((v, i) => `${values[i]} com ${fmtMod(v)}`).join(', ')}`}
         onPointerEnter={() => setOpen(true)} onPointerLeave={() => setOpen(false)} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)}>
         {ticks.map((t) => <span key={t} className="rc-grid" style={{ left: pct(t) }} />)}
         <span className="rc-range" style={{ left: pct(lo), width: `${((hi - lo) / top) * 100}%`, background: color }} />
-        <span className="rc-dot" style={{ left: pct(mid), background: color }} />
+        <span className="rc-dot" style={{ left: pct(cur), background: color }} />
         {open && (
-          <div className={`chart-tip rc-tip${mid > top / 2 ? ' chart-tip-left' : ''}`} style={{ left: pct(mid) }}>
+          <div className={`chart-tip rc-tip${cur > top / 2 ? ' chart-tip-left' : ''}`} style={{ left: pct(cur) }}>
             <div className="chart-tip-h">{label} · {unit} máximo</div>
             {vals.map((v, i) => (
-              <div key={i} className="chart-tip-row"><strong>{values[i]}</strong><span className="secondary">atributos {fmtMod(v)}</span></div>
+              <div key={i} className={`chart-tip-row${v === at ? ' chart-tip-on' : ''}`}><strong>{values[i]}</strong><span className="secondary">atributos {fmtMod(v)}</span></div>
             ))}
           </div>
         )}
       </div>
-      <span className="rc-val">{mid}</span>
+      <span className="rc-val">{cur}</span>
     </div>
   );
 }
@@ -191,8 +191,8 @@ function RangeAxis({ top, ticks }: { top: number; ticks: number[] }) {
   );
 }
 
-/** Uma linha por caso: faixa do pior ao melhor cenário de atributos, ponto no cenário do meio. */
-export function RangeChart({ rows, vals }: { rows: RangeRow[]; vals: number[] }) {
+/** Uma linha por caso: faixa do pior ao melhor valor de atributos, ponto no valor escolhido (`at`). */
+export function RangeChart({ rows, vals, at }: { rows: RangeRow[]; vals: number[]; at: number }) {
   const pv = axis(Math.max(...rows.flatMap((r) => r.pv)));
   const pe = axis(Math.max(...rows.flatMap((r) => r.pe)));
   return (
@@ -201,8 +201,8 @@ export function RangeChart({ rows, vals }: { rows: RangeRow[]; vals: number[] })
       {rows.map((r) => (
         <div key={r.key} className={`rc-row${r.muted ? ' rc-muted' : ''}`}>
           <div className="rc-label small">{r.label}</div>
-          <RangeCell values={r.pv} vals={vals} top={pv.top} ticks={pv.ticks} color={r.color} unit="PV" label={r.name} />
-          <RangeCell values={r.pe} vals={vals} top={pe.top} ticks={pe.ticks} color={r.color} unit="PE" label={r.name} />
+          <RangeCell values={r.pv} vals={vals} at={at} top={pv.top} ticks={pv.ticks} color={r.color} unit="PV" label={r.name} />
+          <RangeCell values={r.pe} vals={vals} at={at} top={pe.top} ticks={pe.ticks} color={r.color} unit="PE" label={r.name} />
         </div>
       ))}
       <div className="rc-row rc-axis-row"><span /><RangeAxis {...pv} /><RangeAxis {...pe} /></div>
