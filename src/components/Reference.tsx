@@ -11,7 +11,7 @@ import {
   pointsSpent, type AttrKey, type Attributes,
 } from '../rules/attributes';
 import {
-  CLASS_IDS, CLASSES, MAX_CLASSES, MAX_LEVEL, PURE_TITLE_LEVEL, SPECIALIST_IDS, SPECIALIST_LEVEL, specialistFor, titleFor,
+  allTitles, CLASS_IDS, CLASSES, MAX_CLASSES, MAX_LEVEL, PURE_TITLE_LEVEL, SPECIALIST_IDS, SPECIALIST_LEVEL, specialistFor, titleFor,
   type BaseClassId, type SpecialistId,
 } from '../rules/classes';
 import { abilitiesOf } from '../rules/abilities';
@@ -53,17 +53,110 @@ const EXAMPLES: Array<{ name: string; hint: string; attrs: Partial<Attributes> }
 
 const exampleAttrs = (p: Partial<Attributes>): Attributes => ({ ...emptyAttributes(), ...p });
 
-/** Níveis e valores de atributo mostrados na projeção de PV e PE. */
+/** Níveis mostrados na projeção de PV e PE das classes puras. */
 const PROJ_LEVELS = [1, 3, 6, 9];
-const PROJ_ATTRS = [ATTR_MAX, 0, ATTR_MIN];
+/** Valores que o cenário do meio da projeção pode assumir. */
+const PROJ_MIDS = [0, 1, 2, 3];
+/** Níveis na classe base e na outra, na projeção de classes misturadas. */
+const MIX_SPLIT = [6, 3] as const;
+const MIX_PAIRS = allTitles().filter((t) => t.a !== t.b);
 
-/** PV e PE máximos de quem fica só em `c` até o nível `n`, sem habilidades, com CON e o atributo de PE valendo `v`. */
-function projection(c: BaseClassId, n: number, v: number) {
-  const info = CLASSES[c];
-  const attributes = { ...emptyAttributes(), CON: v, ...(info.peAttr ? { [info.peAttr]: v } : {}) };
-  const levels = Array.from({ length: n }, () => ({ classId: c, abilityId: null }));
-  const d = deriveStats({ attributes, levels, permanentLoss: { pv: 0, pe: 0 } });
+const projAttrs = (mid: number) => [ATTR_MAX, mid, ATTR_MIN];
+
+/** Níveis em sequência: `n` em `base` (incluindo o nível 1) e depois `m` em `other`. */
+const picks = (base: BaseClassId, n: number, other: BaseClassId = base, m = 0): BaseClassId[] =>
+  [...Array<BaseClassId>(n).fill(base), ...Array<BaseClassId>(m).fill(other)];
+
+/** Atributos que contam para o PV e o PE dessas classes: CON e os de PE delas. */
+function projKeys(classes: BaseClassId[]): AttrKey[] {
+  const keys = new Set<AttrKey>(['CON']);
+  for (const c of classes) { const k = CLASSES[c].peAttr; if (k) keys.add(k); }
+  return [...keys];
+}
+
+/** PV e PE máximos com esses níveis (o primeiro é a base), sem habilidades, com os atributos que contam valendo `v`. */
+function projection(levels: BaseClassId[], v: number) {
+  const attributes = emptyAttributes();
+  for (const k of projKeys(levels)) attributes[k] = v;
+  const d = deriveStats({ attributes, levels: levels.map((classId) => ({ classId, abilityId: null })), permanentLoss: { pv: 0, pe: 0 } });
   return { pv: d.pvMax, pe: d.peMax };
+}
+
+/** Se dá para ter todos esses atributos no máximo (com os demais no mínimo) na compra de pontos. */
+const maxAffordable = (n: number) => n * ATTR_COST[ATTR_MAX] + (ATTR_KEYS.length - n) * ATTR_COST[ATTR_MIN] <= POINT_BUDGET;
+
+function MidPicker({ mid, setMid }: { mid: number; setMid: (v: number) => void }) {
+  return (
+    <div className="row-wrap small secondary ref-proj-mid">
+      <span>Cenário do meio:</span>
+      <div className="seg" role="radiogroup" aria-label="Valor do cenário do meio">
+        {PROJ_MIDS.map((v) => (
+          <button key={v} role="radio" aria-checked={v === mid} className={v === mid ? 'on-inherit' : ''} onClick={() => setMid(v)}>{fmtMod(v)}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function MixProjection({ mid, setMid }: { mid: number; setMid: (v: number) => void }) {
+  const [pair, setPair] = useState(0);
+  const { a, b, title } = MIX_PAIRS[pair];
+  const [hi, lo] = MIX_SPLIT;
+  const vals = projAttrs(mid);
+  const keys = projKeys([a, b]);
+  const name = (c: BaseClassId) => <strong style={{ color: CLASSES[c].color }}>{CLASSES[c].name}</strong>;
+  const rows = [[a, hi, b, lo], [a, lo, b, hi], [b, hi, a, lo], [b, lo, a, hi]] as const;
+  const row = (key: string, label: ReactNode, levels: BaseClassId[], cls?: string) => {
+    const p = vals.map((v) => projection(levels, v));
+    return (
+      <tr key={key} className={cls}>
+        <td className="nowrap">{label}</td>
+        {p.map((x, k) => <td key={`pv${k}`} className={k === 0 ? 'ref-proj-start pv' : 'pv'}>{x.pv}</td>)}
+        {p.map((x, k) => <td key={`pe${k}`} className={k === 0 ? 'ref-proj-start pe' : 'pe'}>{x.pe}</td>)}
+      </tr>
+    );
+  };
+  return (
+    <>
+      <div className="seg ref-class-seg" role="tablist" aria-label="Combinação">
+        {MIX_PAIRS.map((t, i) => (
+          <button key={t.title} role="tab" aria-selected={i === pair} className={i === pair ? 'on-inherit' : ''} onClick={() => setPair(i)}>
+            <SpecName a={t.a} b={t.b} className={i === pair ? undefined : 'spec-still'}>{t.title}</SpecName>
+          </button>
+        ))}
+      </div>
+      <div className="ref-proj-head">
+        <strong><SpecName a={a} b={b}>{title}</SpecName></strong>
+        <span className="small secondary">{CLASSES[a].name} + {CLASSES[b].name} · nível {hi + lo} · atributos: {keys.map((k) => ATTRIBUTES[k].short).join(', ')}</span>
+      </div>
+      <MidPicker mid={mid} setMid={setMid} />
+      <div className="ref-table-wrap">
+        <table className="ref-table ref-proj">
+          <thead>
+            <tr>
+              <th rowSpan={2}>Níveis</th>
+              <th colSpan={vals.length} className="ref-proj-group">PV máximo</th>
+              <th colSpan={vals.length} className="ref-proj-group">PE máximo</th>
+            </tr>
+            <tr>
+              {[0, 1].map((g) => vals.map((v, k) => <th key={`${g}-${k}`} className={k === 0 ? 'ref-proj-start' : undefined}>{fmtMod(v)}</th>))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(([x, n, y, m]) => row(`${x}${n}`, <>{name(x)} {n} <span className="tiny muted">(base)</span> + {name(y)} {m}</>, picks(x, n, y, m)))}
+          </tbody>
+          <tbody>
+            {[a, b].map((c) => row(c, <span className="muted">Só {CLASSES[c].name} {hi + lo} (comparação)</span>, picks(c, hi + lo), 'ref-proj-ref'))}
+          </tbody>
+        </table>
+      </div>
+      <p className="small secondary mt">
+        “(base)” é a classe do nível 1, que dá os PV e PE iniciais. Os atributos que contam ({keys.map((k) => ATTRIBUTES[k].short).join(', ')}) valem o número do topo da coluna.
+        No nível {hi + lo}, a ordem dos outros níveis não muda o total.
+        {!maxAffordable(keys.length) && <> Com {keys.length} atributos, a coluna {fmtMod(ATTR_MAX)} é só o teto: não cabe na compra de pontos.</>}
+      </p>
+    </>
+  );
 }
 
 export default function Reference() {
@@ -448,6 +541,7 @@ function TestesSec() {
 function ClassesSec({ go }: { go: (id: SectionId) => void }) {
   const cb = CLASSES.combatente;
   const exCon = 2;
+  const [mid, setMid] = useState(0);
   return (
     <Section id="classes" title="Classes e níveis" lead={`Cada nível, de 1 a ${MAX_LEVEL}, vai para uma classe e traz uma habilidade dela. Um personagem pode ter no máximo ${MAX_CLASSES} classes.`}>
       <ul className="ref-list">
@@ -489,6 +583,7 @@ function ClassesSec({ go }: { go: (id: SectionId) => void }) {
       </Callout>
 
       <Sub>Projeção de PV e PE</Sub>
+      <MidPicker mid={mid} setMid={setMid} />
       <div className="ref-table-wrap">
         <table className="ref-table ref-proj">
           <thead>
@@ -505,12 +600,12 @@ function ClassesSec({ go }: { go: (id: SectionId) => void }) {
             const i = CLASSES[c];
             return (
               <tbody key={c}>
-                {PROJ_ATTRS.map((v, row) => {
-                  const p = PROJ_LEVELS.map((n) => projection(c, n, v));
+                {projAttrs(mid).map((v, row, all) => {
+                  const p = PROJ_LEVELS.map((n) => projection(picks(c, n), v));
                   return (
-                    <tr key={v}>
+                    <tr key={row}>
                       {row === 0 && (
-                        <td rowSpan={PROJ_ATTRS.length}>
+                        <td rowSpan={all.length}>
                           <strong style={{ color: i.color }}>{i.name}</strong>
                           <div className="tiny muted nowrap">PV: CON · PE: {i.peAttr ? ATTRIBUTES[i.peAttr].short : 'fixo'}</div>
                         </td>
@@ -527,9 +622,16 @@ function ClassesSec({ go }: { go: (id: SectionId) => void }) {
         </table>
       </div>
       <p className="small secondary mt">
-        Personagem que fica na mesma classe do nível 1 em diante, com CON e o atributo de PE da classe valendo {fmtMod(ATTR_MAX)} (o máximo), 0 ou {fmtMod(ATTR_MIN)} (o mínimo).
+        Personagem que fica na mesma classe do nível 1 em diante, com CON e o atributo de PE da classe valendo {fmtMod(ATTR_MAX)} (o máximo), {fmtMod(mid)} ou {fmtMod(ATTR_MIN)} (o mínimo).
+        Dois atributos em {fmtMod(ATTR_MAX)} só cabem na compra de pontos com todos os outros em {fmtMod(ATTR_MIN)}.
         Não conta habilidades que aumentam PV ou PE nem perdas permanentes.
       </p>
+
+      <Sub>Projeção com duas classes</Sub>
+      <p className="small secondary">
+        Personagem no nível {MIX_SPLIT[0] + MIX_SPLIT[1]} com {MIX_SPLIT[0]} níveis numa classe e {MIX_SPLIT[1]} na outra. Escolha a combinação.
+      </p>
+      <MixProjection mid={mid} setMid={setMid} />
 
       <p className="small secondary mt">Para ver as habilidades de cada classe, vá até <Link to="habilidades" go={go}>Habilidades</Link>.</p>
     </Section>

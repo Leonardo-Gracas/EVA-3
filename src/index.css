@@ -921,6 +921,10 @@ table.perm th { font-size: 11px; color: var(--text-muted); text-transform: upper
 .ref-proj .ref-proj-start, .ref-proj .ref-proj-group { border-left: 1px solid var(--border); }
 .ref-proj tbody + tbody tr:first-child > * { border-top: 1px solid var(--border-light); }
 .ref-proj tbody tr:last-child > * { border-bottom: none; }
+.ref-proj .ref-proj-ref td { background: var(--bg-elevated); }
+.ref-proj .ref-proj-ref td.pv, .ref-proj .ref-proj-ref td.pe { opacity: 0.75; }
+.ref-proj-mid { align-items: center; }
+.ref-proj-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .ref-row-base { background: var(--gold-dim) !important; }
 .ref-num { font-size: 16px; font-variant-numeric: tabular-nums; }
 .ref-gain { color: var(--success); font-weight: 600; }

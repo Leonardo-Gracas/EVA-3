@@ -15,6 +15,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '3.3.2',
+    date: '2026-12-04',
+    title: 'Projeção de PV e PE com duas classes',
+    notes: [
+      'Nas Regras, em Classes e níveis, uma nova tabela mostra o PV e o PE no nível 9 de cada combinação de duas classes (6 níveis numa e 3 na outra), escolhendo qual delas é a classe do nível 1.',
+      'Nas projeções, o cenário do meio agora pode ser ajustado entre +0 e +3.',
+    ],
+  },
+  {
     version: '3.3.1',
     date: '2026-12-04',
     title: 'Projeção de PV e PE nas regras',
