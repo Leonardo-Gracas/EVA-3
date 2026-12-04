@@ -620,7 +620,7 @@ function ManobrasSec({ go }: { go: (id: SectionId) => void }) {
       <ul className="ref-list">
         <li>A manobra <strong>substitui um ataque corpo a corpo</strong>. O teste de manobra é o mesmo teste do ataque corpo a corpo.</li>
         <li>É um <strong>teste oposto</strong>: você e o alvo rolam. Você precisa <strong>superar</strong> o resultado dele; empate é falha.</li>
-        <li>Tudo que modifica testes de ataque também vale para manobras. Algumas habilidades dão bônus só em manobras, como a <em>Postura Defensiva</em>.</li>
+        <li>Tudo que modifica testes de ataque também vale para manobras. Algumas habilidades dão bônus só em manobras, como a <em>Figre</em> do Ocultista.</li>
       </ul>
 
       <Sub>As manobras</Sub>

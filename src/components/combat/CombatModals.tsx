@@ -266,7 +266,7 @@ export function GroupDamageModal({ table, combat, ids, onClose, onDone }: {
 
 // ── Condições ────────────────────────────────────────────────────────────────
 
-const SUGGESTED = ['Atordoado', 'Caído', 'Agarrado', 'Cego', 'Envenenado', 'Sangrando', 'Amedrontado', 'Postura', 'Fúria'];
+const SUGGESTED = ['Atordoado', 'Caído', 'Agarrado', 'Cego', 'Envenenado', 'Sangrando', 'Amedrontado', 'Revolta', 'Fúria'];
 const DURATIONS = [1, 2, 3, 5, 10];
 
 export function ConditionModal({ names, ids, anchor, onClose, onDone }: {

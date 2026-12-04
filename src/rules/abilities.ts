@@ -212,8 +212,9 @@ const A: Ability[] = [
     text: 'Gaste 1 PE para realizar um golpe tático contra um inimigo. Caso acerte, ganha direito a uma Manobra de Combate como ação livre.',
   },
   {
-    id: 'postura-defensiva', classId: 'combatente', name: 'Postura Defensiva', minClassLevel: 3, passive: false, peCost: 1,
-    text: 'Gaste 1 PE para assumir essa postura até seu próximo turno. Deve ser ativado como ação livre no início de seu turno. A postura concede -2 em todos os testes de ataque, +2 em todos os testes de manobra de combate e +5 de defesa.',
+    // O id antigo (Postura Defensiva) fica para não quebrar as fichas que já têm a habilidade.
+    id: 'postura-defensiva', classId: 'combatente', name: 'Revolta', minClassLevel: 3, passive: true,
+    text: 'O primeiro dano que sofrer na rodada recupera 1 PE. Seu primeiro ataque até a próxima rodada causa +2 de dano.',
   },
   {
     id: 'dominacao', classId: 'combatente', name: 'Brutalizar', minClassLevel: 3, passive: false, peCost: 1,
@@ -222,11 +223,11 @@ const A: Ability[] = [
   {
     id: 'bravura', classId: 'combatente', name: 'Bravura', minClassLevel: 6, passive: false,
     costNote: '1 PE → 2 PV',
-    text: 'Gaste uma ação de movimentação para converter pontos de PE em PV. A proporção de conversão é de 1 PE por 2 PV.',
+    text: 'Como ação livre, converta pontos de PE em PV. A proporção de conversão é de 1 PE por 2 PV.',
   },
   {
-    id: 'furia', classId: 'combatente', name: 'Fúria', minClassLevel: 6, passive: false, peCost: 2,
-    text: 'Gaste 2 PE para ativar a fúria. Ganha +3 nos testes de ataque e de dano. Caso não ataque nem seja atacado durante a rodada ou o combate termine, sua fúria se encerra. Fica impossibilitado de realizar ações que requeiram concentração e calma (Conjurar, ler, resolver enigmas, etc.).',
+    id: 'furia', classId: 'combatente', name: 'Fúria', minClassLevel: 6, passive: false, peCost: 3,
+    text: 'Gaste 3 PE para ativar a fúria. Ganha +3 nos testes de ataque e de dano. Durante a fúria, role de novo os resultados 1 e 2 nos dados (se o mesmo dado for rolado de novo 3 vezes, vale no mínimo 3). Caso não ataque nem seja atacado durante a rodada ou o combate termine, sua fúria se encerra. Fica impossibilitado de realizar ações que requeiram concentração e calma (Conjurar, ler, resolver enigmas, etc.).',
   },
   {
     id: 'inabalavel', classId: 'combatente', name: 'Inabalável', minClassLevel: 6, passive: true,

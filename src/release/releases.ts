@@ -15,6 +15,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '3.3.0',
+    date: '2026-12-04',
+    title: 'Combatente: Revolta no lugar da Postura Defensiva',
+    notes: [
+      'Nova habilidade do Combatente, Revolta: o primeiro dano que sofrer na rodada recupera 1 PE, e seu primeiro ataque até a próxima rodada causa +2 de dano. Ela substitui a Postura Defensiva, inclusive em quem já a tinha.',
+      'Bravura agora pode ser usada como ação livre.',
+      'Fúria passa a custar 3 PE e, durante ela, os resultados 1 e 2 nos dados são rolados de novo (depois de 3 vezes no mesmo dado, vale no mínimo 3).',
+    ],
+  },
+  {
     version: '3.2.0',
     date: '2026-11-27',
     title: 'Mudar o nome do personagem',
