@@ -159,8 +159,9 @@ const A: Ability[] = [
     effect: { peMax: { base: 2, attr: 'PRE' } },
   },
   {
-    id: 'premonicao', classId: 'vidente', name: 'Premonição', minClassLevel: 3, passive: false, peCost: 10,
-    text: 'Ao fim de qualquer teste que não seja uma PREMONIÇÃO, seu ou de outra criatura, pode gastar 10 PE para transformar aquela ação numa PREMONIÇÃO anterior ao evento. O resultado será o mesmo caso a ação não seja interrompida ou alterada. Uma premonição tem limite de 6 segundos para ações narrativas. Recebe uma ação livre de comunicação rápida quando feito fora de seu turno. Usar premonição contra um ataque ou alertar um aliado aumenta a defesa em 5 + PRE.',
+    id: 'premonicao', classId: 'vidente', name: 'Premonição', minClassLevel: 3, passive: false, peCost: 15,
+    costNote: '1x por descanso longo',
+    text: 'Uma vez por descanso longo, ao fim de qualquer teste que não seja uma PREMONIÇÃO, seu ou de outra criatura, pode gastar 15 PE para transformar aquela ação numa PREMONIÇÃO anterior ao evento. O resultado será o mesmo caso a ação não seja interrompida ou alterada. Uma premonição tem limite de 6 segundos para ações narrativas.\n\nSe já agiu na rodada, a premonição só permite uma ação livre de comunicação rápida. Se ainda não agiu, pode optar por adiantar seu turno e agir na hora, mas não joga mais naquela rodada.\n\nUsar premonição contra um ataque ou alertar um aliado aumenta a defesa em 5 + PRE.',
   },
   {
     id: 'memorium-vitre', classId: 'vidente', name: 'Memorium Vitre', minClassLevel: 3, passive: false, peCost: 3,

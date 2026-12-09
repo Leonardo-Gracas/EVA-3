@@ -15,6 +15,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '3.6.0',
+    date: '2026-12-09',
+    title: 'Premonição do Vidente revista',
+    notes: [
+      'Premonição agora custa 15 PE e só pode ser usada uma vez por descanso longo.',
+      'Se você já agiu na rodada, a Premonição só permite uma comunicação rápida. Se ainda não agiu, pode adiantar seu turno e agir na hora, mas não joga mais naquela rodada.',
+    ],
+  },
+  {
     version: '3.5.0',
     date: '2026-12-04',
     title: 'Bravura com limite por rodada',
