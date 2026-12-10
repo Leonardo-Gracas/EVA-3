@@ -21,8 +21,10 @@ O app mostra a versão no canto inferior esquerdo e as notas na aba **Novidades*
 `src/release/releases.ts` (lista `RELEASES`, da mais nova para a mais antiga; a primeira é a versão atual).
 Formato `MAIOR.MENOR.AJUSTE`:
 
-- **último número** (3.1.1 → 3.1.2): ajustes pequenos (correções, retoques de texto ou visual);
-- **número do meio** (3.1.x → 3.2.0): mudanças significativas (recurso novo, mudança de regra ou de fluxo); zera o último.
+- **último número** (3.1.1 → 3.1.2): ajustes — correções, retoques de texto ou visual, conteúdo novo nas regras
+  (tabelas, textos) e **qualquer ajuste em classes e habilidades** (custo, efeito, limite, habilidade nova ou trocada);
+- **número do meio** (3.1.x → 3.2.0): só com funcionalidades do app adicionadas ou alteradas de forma significativa
+  (uma tela, ferramenta ou fluxo novo); zera o último.
 
 Em **todo commit**, antes de commitar:
 

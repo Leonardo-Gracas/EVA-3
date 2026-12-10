@@ -1,6 +1,7 @@
 // Versões do EVA 3 e as notas de cada uma, da mais nova para a mais antiga.
-// Formato MAIOR.MENOR.AJUSTE: o último número sobe com ajustes pequenos (correções, retoques);
-// o do meio sobe com mudanças significativas (recursos novos, mudanças de regra) e zera o último.
+// Formato MAIOR.MENOR.AJUSTE: o último número sobe com ajustes (correções, retoques, conteúdo novo nas regras e
+// mudanças em classes e habilidades); o do meio sobe só com funcionalidades novas ou alteradas de forma
+// significativa, e zera o último.
 // A primeira entrada é a versão atual; o package.json acompanha (há teste conferindo).
 // As notas são para quem joga: só o que muda no uso, sem detalhes técnicos.
 
@@ -15,7 +16,7 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
-    version: '3.6.0',
+    version: '3.3.3',
     date: '2026-12-09',
     title: 'Premonição do Vidente revista',
     notes: [
@@ -24,7 +25,7 @@ export const RELEASES: Release[] = [
     ],
   },
   {
-    version: '3.5.0',
+    version: '3.3.2',
     date: '2026-12-04',
     title: 'Bravura com limite por rodada',
     notes: [
@@ -33,7 +34,7 @@ export const RELEASES: Release[] = [
     ],
   },
   {
-    version: '3.4.1',
+    version: '3.3.1',
     date: '2026-12-04',
     title: 'Projeção com duas classes: atributos de −1 a +4',
     notes: [
@@ -42,7 +43,7 @@ export const RELEASES: Release[] = [
     ],
   },
   {
-    version: '3.4.0',
+    version: '3.3.0',
     date: '2026-12-04',
     title: 'Gráficos de PV e PE nas regras',
     notes: [
@@ -52,7 +53,7 @@ export const RELEASES: Release[] = [
     ],
   },
   {
-    version: '3.3.2',
+    version: '3.2.3',
     date: '2026-12-04',
     title: 'Projeção de PV e PE com duas classes',
     notes: [
@@ -61,7 +62,7 @@ export const RELEASES: Release[] = [
     ],
   },
   {
-    version: '3.3.1',
+    version: '3.2.2',
     date: '2026-12-04',
     title: 'Projeção de PV e PE nas regras',
     notes: [
@@ -69,7 +70,7 @@ export const RELEASES: Release[] = [
     ],
   },
   {
-    version: '3.3.0',
+    version: '3.2.1',
     date: '2026-12-04',
     title: 'Combatente: Revolta no lugar da Postura Defensiva',
     notes: [
