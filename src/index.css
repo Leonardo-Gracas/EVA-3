@@ -893,6 +893,7 @@ table.perm th { font-size: 11px; color: var(--text-muted); text-transform: upper
 .ref-sub { font-family: var(--font-body); font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 10px; }
 .ref-list { padding-left: 20px; display: flex; flex-direction: column; gap: 5px; max-width: 75ch; }
 .ref-list li::marker { color: var(--gold); }
+.ref-p { line-height: 1.6; max-width: 75ch; }
 .ref-steps { padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
 .ref-steps li::marker { color: var(--gold); font-weight: 700; }
 .ref-link { color: var(--gold-soft); font-size: 12px; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }

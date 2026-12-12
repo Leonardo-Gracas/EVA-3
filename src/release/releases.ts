@@ -16,6 +16,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '3.3.4',
+    date: '2026-12-12',
+    title: 'Manobras de combate explicadas',
+    notes: [
+      'A seção Manobras de combate das regras foi reescrita: explica como o teste oposto funciona, o que acontece na falha e traz um resumo de quando usar cada manobra.',
+      'Cada manobra ganhou uma explicação própria, com os efeitos da condição que ela causa, e o Empurrar ganhou uma tabela de distância.',
+    ],
+  },
+  {
     version: '3.3.3',
     date: '2026-12-09',
     title: 'Premonição do Vidente revista',

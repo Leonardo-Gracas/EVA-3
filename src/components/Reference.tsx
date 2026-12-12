@@ -794,43 +794,75 @@ function DanoSec() {
 
 function ManobrasSec({ go }: { go: (id: SectionId) => void }) {
   return (
-    <Section id="manobras" title="Manobras de combate" lead="Um ataque corpo a corpo feito para conseguir um efeito em vez de dano: derrubar, agarrar, empurrar, tomar ou quebrar a arma do alvo.">
+    <Section id="manobras" title="Manobras de combate" lead="Às vezes ferir o inimigo não é o melhor golpe. Uma manobra troca o dano de um ataque corpo a corpo por um efeito: derrubar, agarrar, empurrar, desarmar ou quebrar o que ele segura.">
       <div className="ref-formula" aria-label="Fórmula da manobra">
         <span className="term">seu teste de manobra</span><span className="op">&gt;</span><span className="term gold">teste de manobra do alvo</span>
       </div>
+
+      <Sub>Como funciona</Sub>
       <ul className="ref-list">
-        <li>A manobra <strong>substitui um ataque corpo a corpo</strong>. O teste de manobra é o mesmo teste do ataque corpo a corpo.</li>
-        <li>É um <strong>teste oposto</strong>: você e o alvo rolam. Você precisa <strong>superar</strong> o resultado dele; empate é falha.</li>
-        <li>Tudo que modifica testes de ataque também vale para manobras. Algumas habilidades dão bônus só em manobras, como a <em>Figre</em> do Ocultista.</li>
+        <li><strong>Gasta o seu ataque.</strong> Você usa a manobra no lugar de um ataque corpo a corpo, então precisa estar ao alcance do alvo. A exceção é o Atropelar, feito durante o movimento.</li>
+        <li><strong>Não rola contra a DEF.</strong> É um teste oposto: você e o alvo rolam o teste de manobra, que é o mesmo teste de ataque corpo a corpo de cada um, com os mesmos atributos e bônus.</li>
+        <li><strong>Você precisa superar o alvo.</strong> Empate é falha. Se falhar, nada acontece: o alvo não sofre o efeito e você não sofre nada além de ter gasto o ataque.</li>
+        <li><strong>Não causa dano</strong>, a não ser quando a descrição da manobra diz o contrário (Quebrar e estrangular).</li>
+        <li><strong>Bônus e penalidades de ataque valem.</strong> Tudo que modifica testes de ataque também modifica o teste de manobra. Algumas habilidades dão bônus só em manobras, como a <em>Figre</em> do Ocultista, e o <em>Golpe Tático</em> do Combatente dá uma manobra extra quando acerta.</li>
       </ul>
 
-      <Sub>As manobras</Sub>
+      <Sub>Resumo</Sub>
       <div className="ref-table-wrap">
         <table className="ref-table">
-          <thead><tr><th>Manobra</th><th>Se você vencer</th></tr></thead>
+          <thead><tr><th>Manobra</th><th>Use para</th><th>Se você vencer</th></tr></thead>
           <tbody>
-            <tr><td className="nowrap"><strong>Agarrar</strong></td><td>O alvo fica <Link to="condicoes" go={go}>agarrado</Link>. Exige uma mão livre. Veja os detalhes abaixo.</td></tr>
-            <tr><td className="nowrap"><strong>Derrubar</strong></td><td>O alvo fica <Link to="condicoes" go={go}>caído</Link>.</td></tr>
-            <tr><td className="nowrap"><strong>Desarmar</strong></td><td>O alvo derruba um item que esteja segurando. O item cai no espaço do alvo, a menos que ele esteja voando, sobre uma ponte etc.</td></tr>
-            <tr><td className="nowrap"><strong>Empurrar</strong></td><td>O alvo é empurrado 1,5 m, mais 1,5 m a cada 5 pontos de diferença a seu favor. Você pode gastar uma ação de movimentação para avançar junto, até o limite do seu deslocamento.</td></tr>
-            <tr><td className="nowrap"><strong>Quebrar</strong></td><td>Você acerta um item que o alvo esteja segurando, como arma ou escudo. Role o dano do ataque e desconte a RD do item; o resto sai dos PV dele. Com 0 PV, o item quebra. Os valores estão em <Link to="itens" go={go}>Itens</Link>.</td></tr>
-            <tr><td className="nowrap"><strong>Atropelar</strong></td><td><strong>Ação livre</strong> durante o seu movimento, para passar pelo espaço de uma criatura. Ela escolhe dar passagem (sem teste) ou resistir. Se resistir e você vencer, ela fica caída e você segue; se ela vencer, seu movimento para ali.</td></tr>
+            <tr><td className="nowrap"><strong>Agarrar</strong></td><td>Prender o alvo e impedir que fuja.</td><td>O alvo fica <Link to="condicoes" go={go}>agarrado</Link>.</td></tr>
+            <tr><td className="nowrap"><strong>Derrubar</strong></td><td>Deixar o alvo vulnerável a golpes.</td><td>O alvo fica <Link to="condicoes" go={go}>caído</Link>.</td></tr>
+            <tr><td className="nowrap"><strong>Desarmar</strong></td><td>Tirar uma arma, tocha ou catalisador da mão.</td><td>O alvo larga o item, que cai no espaço dele.</td></tr>
+            <tr><td className="nowrap"><strong>Empurrar</strong></td><td>Afastar, abrir caminho ou jogar num perigo.</td><td>O alvo recua 1,5 m, mais 1,5 m a cada 5 pontos de diferença.</td></tr>
+            <tr><td className="nowrap"><strong>Quebrar</strong></td><td>Destruir uma arma, escudo ou objeto.</td><td>Você causa dano ao item, que quebra com 0 PV.</td></tr>
+            <tr><td className="nowrap"><strong>Atropelar</strong></td><td>Passar por uma criatura que bloqueia o caminho.</td><td>O alvo fica caído e você segue em frente.</td></tr>
           </tbody>
         </table>
       </div>
 
       <Sub>Agarrar</Sub>
+      <p className="ref-p">Você segura o alvo com uma mão. Precisa ter <strong>uma mão livre</strong> para tentar. Se vencer, o alvo fica <Link to="condicoes" go={go}>agarrado</Link>: desprevenido (−5 na DEF), imóvel, com −2 nos ataques e só pode atacar com armas leves.</p>
       <ul className="ref-list">
-        <li>Quem agarra fica com uma mão ocupada e se move com metade do deslocamento, arrastando o alvo. Soltar é ação livre.</li>
-        <li>Com a mão livre, quem agarra pode atacar o alvo normalmente ou <strong>estrangulá-lo</strong>: um ataque corpo a corpo que causa o dano padrão de <strong>1d3</strong>.</li>
-        <li>O alvo se solta gastando uma ação padrão e vencendo um teste de manobra oposto.</li>
-        <li>Ataques à distância contra quem está num agarrão têm <strong>50% de chance</strong> de acertar a criatura errada.</li>
+        <li><strong>Para você:</strong> uma mão fica ocupada enquanto o agarrão durar. Você pode se mover com metade do deslocamento, arrastando o alvo junto. Soltar é ação livre.</li>
+        <li><strong>Com a outra mão</strong> você pode atacar o alvo normalmente ou <strong>estrangulá-lo</strong>: um ataque corpo a corpo que causa <strong>1d3</strong> de dano.</li>
+        <li><strong>Para se soltar,</strong> o alvo gasta uma ação padrão e precisa vencer um teste de manobra oposto contra você.</li>
+        <li><strong>Atirar no agarrão é arriscado:</strong> ataques à distância contra qualquer um dos dois têm <strong>50% de chance</strong> de acertar a criatura errada.</li>
       </ul>
 
+      <Sub>Derrubar</Sub>
+      <p className="ref-p">Você joga o alvo no chão com uma rasteira, um encontrão ou um puxão. Se vencer, ele fica <Link to="condicoes" go={go}>caído</Link>: sofre −5 nos ataques corpo a corpo, anda só 1,5 m e fica mais fácil de acertar de perto (−5 na DEF contra corpo a corpo), mas mais difícil de acertar de longe (+5 na DEF contra ataques à distância). Levantar custa a ação de movimentação dele.</p>
+      <Callout kind="tip">Derrubar funciona melhor quando seus aliados lutam corpo a corpo. Se o grupo está atirando, derrubar o alvo atrapalha vocês.</Callout>
+
+      <Sub>Desarmar</Sub>
+      <p className="ref-p">Você golpeia a mão ou o item para fazer o alvo largá-lo. Se vencer, ele derruba <strong>um item que esteja segurando</strong>. O item cai no espaço do alvo, a menos que não haja chão ali (ele está voando, sobre uma ponte, à beira de um poço etc.). Desarmar só tira o item da mão: não o danifica nem o coloca na sua.</p>
+
+      <Sub>Empurrar</Sub>
+      <p className="ref-p">Você força o alvo para trás, para longe de você. Se vencer, ele recua <strong>1,5 m</strong>, mais <strong>1,5 m a cada 5 pontos</strong> pelos quais seu resultado superou o dele. Se quiser manter a pressão, pode gastar sua ação de movimentação para avançar junto, até o limite do seu deslocamento.</p>
+      <div className="ref-table-wrap">
+        <table className="ref-table ref-compact">
+          <tbody>
+            <tr><th>Diferença</th><td>1 a 4</td><td>5 a 9</td><td>10 a 14</td><td>15 a 19</td></tr>
+            <tr><th>Distância</th><td><strong>1,5 m</strong></td><td><strong>3 m</strong></td><td><strong>4,5 m</strong></td><td><strong>6 m</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
       <Callout kind="example">
         Você tenta empurrar um bandido para o rio. Seu teste dá <strong>17</strong>; o dele, <strong>11</strong>.
         A diferença é 6, então ele vai 1,5 m + 1,5 m = <strong>3 m</strong> para trás. Se os dois tirassem 11, o empate seria falha e ele não sairia do lugar.
       </Callout>
+
+      <Sub>Quebrar</Sub>
+      <p className="ref-p">Em vez de acertar a criatura, você mira no que ela segura, como uma arma, um escudo ou um catalisador. Se vencer, role o dano do seu ataque normalmente e desconte a RD do item; o que sobrar sai dos PV do item. Com <strong>0 PV, o item quebra</strong>. A criatura não sofre dano. Os PV e a RD de cada item estão em <Link to="itens" go={go}>Itens</Link>; itens resistentes podem precisar de mais de um golpe.</p>
+
+      <Sub>Atropelar</Sub>
+      <p className="ref-p">A única manobra que <strong>não gasta ataque</strong>: é uma <strong>ação livre</strong> feita durante o seu movimento, para passar pelo espaço de uma criatura. Quem está no caminho escolhe:</p>
+      <ul className="ref-list">
+        <li><strong>Dar passagem:</strong> você passa sem teste e continua o movimento.</li>
+        <li><strong>Resistir:</strong> vocês fazem o teste oposto. Se você vencer, ela fica <Link to="condicoes" go={go}>caída</Link> e você segue. Se ela vencer (ou empatar), seu movimento termina ali, antes do espaço dela.</li>
+      </ul>
     </Section>
   );
 }
