@@ -12,6 +12,7 @@ import type { TableState } from '../model/types';
 import { toast } from '../components/common/toast';
 import ConfirmButton from '../components/common/ConfirmButton';
 import Modal from '../components/common/Modal';
+import VideoGuideLink from '../components/common/VideoGuideLink';
 
 export default function LobbyPage({ userName, onEditName, onHost, onJoin }: {
   userName: string;
@@ -91,6 +92,7 @@ export default function LobbyPage({ userName, onEditName, onHost, onJoin }: {
           Olá, <strong>{userName}</strong>
           <button className="btn btn-ghost btn-sm" onClick={onEditName} title="Trocar nome"><Pencil size={13} /></button>
         </p>
+        <VideoGuideLink />
       </div>
 
       <div className="grid-2">

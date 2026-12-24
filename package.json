@@ -1,6 +1,6 @@
 {
   "name": "eva3",
-  "version": "3.3.4",
+  "version": "3.3.5",
   "private": true,
   "description": "EVA 3 — gerenciador de campanhas online (mestre como host, servidor de salas na Cloudflare)",
   "type": "module",

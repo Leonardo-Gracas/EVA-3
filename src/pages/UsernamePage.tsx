@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { LIMITS } from '../rules/validate';
+import VideoGuideLink from '../components/common/VideoGuideLink';
 
 export default function UsernamePage({ initial, onDone }: { initial?: string; onDone: (name: string) => void }) {
   const [name, setName] = useState(initial ?? '');
@@ -9,6 +10,7 @@ export default function UsernamePage({ initial, onDone }: { initial?: string; on
       <div className="hero">
         <h1>EVA 3</h1>
         <p>Gerenciador de campanhas</p>
+        <VideoGuideLink />
       </div>
       <form className="card card-gold center-box col gap-lg" onSubmit={(e) => { e.preventDefault(); if (ok) onDone(name.trim()); }}>
         <div className="field">

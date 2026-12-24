@@ -16,6 +16,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '3.3.5',
+    date: '2026-12-24',
+    title: 'Vídeo explicativo na tela inicial',
+    notes: [
+      'A tela inicial tem um link para o vídeo que mostra o que cada parte do site faz. Ele abre no YouTube, em outra aba.',
+    ],
+  },
+  {
     version: '3.3.4',
     date: '2026-12-12',
     title: 'Manobras de combate explicadas',
