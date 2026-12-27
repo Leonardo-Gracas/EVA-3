@@ -16,6 +16,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '3.3.7',
+    date: '2026-12-27',
+    title: 'Vídeo de como jogar na tela inicial',
+    notes: [
+      'A tela inicial tem um link para o novo vídeo que ensina a jogar: testes, classes, combate, investigação e níveis, em 8 minutos. O vídeo sobre o site continua ao lado.',
+    ],
+  },
+  {
     version: '3.3.6',
     date: '2026-12-27',
     title: 'Regras de turno, ataque e alcance',
