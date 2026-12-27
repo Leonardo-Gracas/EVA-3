@@ -69,3 +69,15 @@ export function naturalD20(r?: RollResult): number | null {
   const d = r?.dice;
   return d && d.length === 1 && d[0].sides === 20 ? d[0].value : null;
 }
+
+/**
+ * Se a rolagem passou no alvo: precisa superar (empate é falha), mas 20 no d20 sempre
+ * passa e 1 sempre falha. null quando não há alvo.
+ */
+export function rollPassed(r: RollResult): boolean | null {
+  if (r.target === undefined) return null;
+  const nat = naturalD20(r);
+  if (nat === 20) return true;
+  if (nat === 1) return false;
+  return r.total > r.target;
+}

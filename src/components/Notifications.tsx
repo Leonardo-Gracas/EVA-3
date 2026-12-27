@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Bell, Check, CheckCheck, ClipboardList, Dices, Eye, HeartHandshake, X } from 'lucide-react';
 import type { Character, LogEntry, PendingRequest, PlayerRelation, TableState } from '../model/types';
 import { REQUEST_LABELS } from '../model/permissions';
+import { rollPassed } from '../rules/dice';
 import { useAct } from './act';
 import { dismissTag, notify } from './common/toast';
 import { claimRollEntry, playRollFx } from './RollFx';
@@ -52,7 +53,8 @@ function useStatusChanges<T extends { id: string; status: string }>(items: T[], 
 function RollBody({ e }: { e: LogEntry }) {
   const r = e.roll!;
   const d20 = r.dice.length === 1 && r.dice[0].sides === 20 ? r.dice[0].value : null;
-  const vs = r.target !== undefined ? (r.total > r.target ? 'acerto' : 'falha') : null;
+  const passed = rollPassed(r);
+  const vs = passed === null ? null : passed ? 'acerto' : 'falha';
   return (
     <div className="row">
       <div className={`roll-total${d20 === 20 ? ' crit' : d20 === 1 ? ' fumble' : ''}`}>{r.total}</div>

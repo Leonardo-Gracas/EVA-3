@@ -16,6 +16,18 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '3.3.6',
+    date: '2026-12-27',
+    title: 'Regras de turno, ataque e alcance',
+    notes: [
+      'Nova seção Turno e ataque nas regras: quem age primeiro, o que cabe no turno, quando atacar com FOR ou DES e quanto vale cada alcance em metros.',
+      '20 no dado agora é sempre sucesso e dobra os dados de dano; 1 no dado é sempre falha. O registro de rolagens segue essa regra, e a Benção também.',
+      'Testes e dados ganhou uma tabela de dificuldade, de 10 a 30, e a explicação de vantagem e desvantagem.',
+      'Condições tem nove novas, como Amedrontado, Atordoado, Cego, Envenenado e Sangrando.',
+      'As regras explicam que o mestre decide quando subir de nível (não existe XP), o que cada um tem no começo e o que acontece com quem cai a 0 PV.',
+    ],
+  },
+  {
     version: '3.3.5',
     date: '2026-12-24',
     title: 'Vídeo explicativo na tela inicial',

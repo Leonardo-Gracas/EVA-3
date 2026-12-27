@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Dices, EyeOff, SlidersHorizontal, Trash2 } from 'lucide-react';
 import type { AttrKey } from '../rules/attributes';
 import { ATTR_KEYS, ATTRIBUTES } from '../rules/attributes';
+import { rollPassed } from '../rules/dice';
 import type { Character, LogEntry, Threat } from '../model/types';
 import { useAct } from './act';
 import ConfirmButton from './common/ConfirmButton';
@@ -17,7 +18,8 @@ function Entry({ e }: { e: LogEntry }) {
   if (e.roll) {
     const r = e.roll;
     const d20 = r.dice.length === 1 && r.dice[0].sides === 20 ? r.dice[0].value : null;
-    const vs = r.target !== undefined ? (r.total > r.target ? 'acerto' : 'falha') : null;
+    const passed = rollPassed(r);
+    const vs = passed === null ? null : passed ? 'acerto' : 'falha';
     return (
       <div className={`log-entry${e.hidden ? ' hidden-roll' : ''}`}>
         <div className="row">
@@ -153,7 +155,7 @@ export default function LogPanel({ log, characters, threats = [] }: { log: LogEn
           </div>
           <label className="check"><input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} />
             {role === 'gm' ? 'Rolagem oculta' : 'Só para o mestre ver'}</label>
-          <p className="tiny muted">Para acertar, o resultado precisa superar o alvo: DEF 12 × 12 falha, × 13 acerta.</p>
+          <p className="tiny muted">Para acertar, o resultado precisa superar o alvo: DEF 12 × 12 falha, × 13 acerta. No d20, 20 sempre acerta e 1 sempre erra.</p>
         </div>
         <div className="dice-actions">
           <button type="button" className="btn btn-ghost dice-more-toggle" aria-expanded={more} aria-controls={`${uid}-more`} onClick={() => setMore(!more)}>

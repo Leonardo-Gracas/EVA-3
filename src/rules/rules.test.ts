@@ -5,7 +5,7 @@ import {
   abilityOptions, validateDraft, validateLevelPick, classesAvailable, sanitizeLevels, resizeLevels, checkOptions, pruneChecks, levelsFromChecks,
 } from './validate';
 import { abilitiesOf, bencaoCost, bencaoDice, bencaoExtrasFor } from './abilities';
-import { parseExpr, rollExpr } from './dice';
+import { parseExpr, rollExpr, rollPassed } from './dice';
 import type { LevelPick } from '../model/types';
 
 const noLoss = { pv: 0, pe: 0 };
@@ -22,6 +22,22 @@ describe('atributos', () => {
   it('rejeita fora da faixa', () => {
     expect(isValidAttributeSet({ ...emptyAttributes(), FOR: 5 })).toBe(false);
     expect(isValidAttributeSet({ ...emptyAttributes(), FOR: -2 })).toBe(false);
+  });
+});
+
+describe('resultado do teste', () => {
+  const test = (d20: number, mod: number, target?: number) => ({ ...rollExpr('d20', mod, () => d20)!, target });
+  it('precisa superar o alvo: empate é falha', () => {
+    expect(rollPassed(test(10, 2, 12))).toBe(false);
+    expect(rollPassed(test(11, 2, 12))).toBe(true);
+    expect(rollPassed(test(11, 2))).toBe(null);
+  });
+  it('20 no d20 sempre passa e 1 sempre falha', () => {
+    expect(rollPassed(test(20, 0, 30))).toBe(true);
+    expect(rollPassed(test(1, 10, 5))).toBe(false);
+  });
+  it('fora do d20 vale só o total', () => {
+    expect(rollPassed({ ...rollExpr('2d20', 0, () => 20)!, target: 40 })).toBe(false);
   });
 });
 

@@ -22,7 +22,7 @@ import { CLASSES, MAX_LEVEL } from '../rules/classes';
 import { BENCAO, bencaoCost, bencaoDice, bencaoExtrasFor, getAbility } from '../rules/abilities';
 import { deriveStats } from '../rules/derive';
 import { LIMITS, validateDraft, validateLevelPick } from '../rules/validate';
-import { cryptoRng, rollExpr, type Rng } from '../rules/dice';
+import { cryptoRng, naturalD20, rollExpr, rollPassed, type Rng } from '../rules/dice';
 import {
   combatantInfo, conditionExpired, GROUP_OPS, groupDamageResult, MAX_COMBATANTS, nameInstances, rdFor, threatInstance,
 } from './combat';
@@ -860,11 +860,11 @@ function apply(s: TableState, actor: Actor, a: GameAction, ctx: EngineCtx): stri
         roll.attr = 'FE';
         roll.levelBonus = levelBonus;
         roll.target = BENCAO.cd;
-        const { dice, earned } = bencaoDice(roll.total, limit);
+        const { dice, earned } = rollPassed(roll) ? bencaoDice(roll.total, limit) : { dice: 0, earned: 0 };
         pv = 0;
         pe = bencaoCost(dice);
         if (!dice) {
-          extra = ` e falhou no teste de FÉ (${roll.total}, precisava superar ${BENCAO.cd}), sem cura`;
+          extra = ` e falhou no teste de FÉ (${naturalD20(roll) === 1 ? '1 no dado' : `${roll.total}, precisava superar ${BENCAO.cd}`}), sem cura`;
         } else {
           const heal = rollExpr(`${dice}d4`, 0, ctx.rng)!;
           const capped = dice < earned

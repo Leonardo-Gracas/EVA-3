@@ -3,7 +3,7 @@
 // acompanha a seção visível; cada seção abre com um resumo de uma linha.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  AlertTriangle, BookOpen, Calculator, Crown, Dices, Hand, Heart, Lightbulb, ListChecks, Minus, Package, Plus, RotateCcw,
+  AlertTriangle, BookOpen, Calculator, Crown, Crosshair, Dices, Hand, Heart, Lightbulb, ListChecks, Minus, Package, Plus, RotateCcw,
   Search, Shield, Sparkles, Swords, Tag, Users,
 } from 'lucide-react';
 import {
@@ -29,6 +29,7 @@ const SECTIONS = [
   { id: 'classes', label: 'Classes e níveis', icon: <Users size={14} /> },
   { id: 'especialistas', label: 'Classes especialistas', icon: <Crown size={14} /> },
   { id: 'vida', label: 'PV, PE e morte', icon: <Heart size={14} /> },
+  { id: 'combate', label: 'Turno e ataque', icon: <Crosshair size={14} /> },
   { id: 'dano', label: 'Dano e RD', icon: <Shield size={14} /> },
   { id: 'manobras', label: 'Manobras de combate', icon: <Hand size={14} /> },
   { id: 'condicoes', label: 'Condições', icon: <Tag size={14} /> },
@@ -44,6 +45,33 @@ const COST_ROWS = Object.entries(ATTR_COST).map(([v, c]) => ({ value: +v, cost: 
 
 /** Quanto custa subir um atributo de `v` para `v + 1`. */
 const stepCost = (v: number) => ATTR_COST[v + 1] - ATTR_COST[v];
+
+/** CDs de referência para o mestre. */
+const DIFFICULTIES: Array<[number, string]> = [
+  [10, 'Fácil'], [15, 'Média'], [20, 'Difícil'], [25, 'Muito difícil'], [30, 'Quase impossível'],
+];
+
+/** Alcances: nome, metros e quadrados no mapa (1,5 m cada). */
+const RANGES: Array<[string, number, string]> = [
+  ['Toque', 1, 'ao lado'], ['Curto', 6, '4 quadrados'], ['Médio', 15, '10 quadrados'], ['Longo', 30, '20 quadrados'],
+];
+
+/** Condições e o que cada uma faz, em ordem alfabética. */
+const CONDITIONS: Array<[string, string]> = [
+  ['Agarrado', 'Desprevenido e imóvel. Sofre −2 em testes de ataque e só ataca com armas leves. Para se soltar: ação principal e vencer um teste de manobra oposto.'],
+  ['Amedrontado', 'Sofre −2 em todos os testes e não pode se aproximar por vontade própria do que causou o medo.'],
+  ['Atordoado', 'Desprevenido e não pode fazer ações.'],
+  ['Caído', 'Sofre −5 em ataques corpo a corpo e o deslocamento cai para 1,5 m. Na DEF, sofre −5 contra ataques corpo a corpo e recebe +5 contra ataques à distância. Levantar custa uma ação de movimentação.'],
+  ['Cego', 'Desprevenido e lento. Sofre −5 em testes de FOR e DES, e os ataques dele têm 50% de chance de errar.'],
+  ['Desprevenido', 'Sofre −5 na DEF.'],
+  ['Em chamas', 'Sofre 1d6 de dano de fogo no começo de cada turno. Apagar o fogo custa a ação principal.'],
+  ['Envenenado', 'Sofre 1d4 de dano no começo de cada turno, por 3 rodadas, a não ser que o veneno diga outra coisa.'],
+  ['Imóvel', 'Deslocamento 0.'],
+  ['Lento', 'O deslocamento cai pela metade.'],
+  ['Sangrando', 'No começo de cada turno, faz um teste de CON(15). Se passar, o sangramento para; se falhar, perde 1d6 PV. Bandagens e torniquetes também encerram.'],
+  ['Surpreso', 'Pego sem perceber o ataque: fica desprevenido e não age no primeiro turno dele.'],
+  ['Vulnerável', 'Sofre −2 na DEF.'],
+];
 
 const EXAMPLES: Array<{ name: string; hint: string; attrs: Partial<Attributes> }> = [
   { name: 'Foco total', hint: 'Um atributo no máximo. Bom para Combatente (FOR).', attrs: { FOR: 4, CON: 2, DES: 1 } },
@@ -294,6 +322,7 @@ export default function Reference() {
         <ClassesSec go={go} />
         <EspecialistasSec />
         <VidaSec />
+        <CombateSec go={go} />
         <DanoSec />
         <ManobrasSec go={go} />
         <CondicoesSec />
@@ -346,10 +375,11 @@ function Comecando({ go }: { go: (id: SectionId) => void }) {
   return (
     <Section id="comecando" title="Começando" lead="O essencial em um minuto. Cada item leva à explicação completa.">
       <div className="ref-quick">
-        <div><strong>Testes:</strong> role 1d20 + atributo. Precisa <em>superar</em> o alvo; empate é falha. <Link to="testes" go={go}>Ver testes</Link></div>
+        <div><strong>Testes:</strong> role 1d20 + atributo. Precisa <em>superar</em> o alvo; empate é falha e 20 no dado é sempre sucesso. <Link to="testes" go={go}>Ver testes</Link></div>
         <div><strong>Atributos:</strong> seis, de −1 a +4, comprados com {POINT_BUDGET} pontos. <Link to="pontos" go={go}>Ver compra</Link></div>
         <div><strong>Níveis:</strong> 1 a {MAX_LEVEL}. Cada nível dá +1 em uma classe e uma habilidade. Até {MAX_CLASSES} classes; do nível {SPECIALIST_LEVEL + 1} em diante, a classe especialista. <Link to="classes" go={go}>Ver classes</Link></div>
         <div><strong>Defesas:</strong> DEF = 10 + DES contra ataques; VON = 10 + FÉ contra efeitos sobrenaturais. <Link to="testes" go={go}>Ver defesas</Link></div>
+        <div><strong>Turno:</strong> uma ação principal e uma de movimentação. Golpes pesados usam FOR; armas rápidas, DES. <Link to="combate" go={go}>Ver combate</Link></div>
         <div><strong>PV em 0:</strong> inconsciente. Morre em −10 ou menos (ou −metade do PV máximo). <Link to="vida" go={go}>Ver PV e PE</Link></div>
         <div><strong>PE em 0:</strong> sem conjurar e sem habilidades ativas. <Link to="vida" go={go}>Ver PV e PE</Link></div>
         <div><strong>Clareza:</strong> {CLAREZA_BASE} + INT. Paga apurações e inquéritos; volta no descanso. <Link to="investigacao" go={go}>Ver investigação</Link></div>
@@ -384,9 +414,9 @@ function Comecando({ go }: { go: (id: SectionId) => void }) {
 }
 
 const ATTR_USES: Record<AttrKey, ReactNode> = {
-  FOR: 'Testes de força bruta.',
+  FOR: 'Seus ataques com golpes pesados: machados, martelos, socos e chutes.',
   CON: <>PV ganho a cada nível (soma CON).</>,
-  DES: <>Sua DEF (10 + DES).</>,
+  DES: <>Sua DEF (10 + DES), a ordem do combate e os ataques com armas rápidas ou à distância.</>,
   FE: <>Sua VON (10 + FÉ) e o PE por nível do Acólito.</>,
   INT: <>Sua Clareza ({CLAREZA_BASE} + INT) e o PE por nível do Ocultista.</>,
   PRE: <>O PE por nível do Vidente (e a Clareza, com Lampejos).</>,
@@ -542,7 +572,7 @@ function TestesSec() {
         <span className="term gold">alvo</span>
       </div>
       <ul className="ref-list">
-        <li>Você precisa <strong>superar</strong> o alvo: tirar exatamente o valor do alvo é falha.</li>
+        <li>Você precisa <strong>superar</strong> o alvo: tirar exatamente o valor do alvo é falha. A exceção é o <strong>20 no dado</strong>, que é sempre sucesso.</li>
         <li>O <strong>bônus de nível</strong> é +1 a cada nível par e vale para todos os atributos. O valor do atributo em si não muda.</li>
         <li>Na ficha, toque em um atributo para rolar o teste com tudo já somado.</li>
       </ul>
@@ -553,6 +583,31 @@ function TestesSec() {
           <tbody>
             <tr><th>Nível</th>{bonusRows.map((b) => <td key={b}>{b === 0 ? '1' : b * 2 + 1 <= MAX_LEVEL ? `${b * 2}–${b * 2 + 1}` : `${b * 2}`}</td>)}</tr>
             <tr><th>Bônus</th>{bonusRows.map((b) => <td key={b}><strong>{fmtMod(b)}</strong></td>)}</tr>
+          </tbody>
+        </table>
+      </div>
+
+      <Sub>Dificuldade (CD)</Sub>
+      <p className="ref-p">Quando o alvo não é a defesa de ninguém, o mestre escolhe a CD pela dificuldade da tarefa. Nas regras, <strong>FÉ(20)</strong> quer dizer “teste de FÉ contra CD 20”.</p>
+      <div className="ref-table-wrap">
+        <table className="ref-table ref-compact">
+          <tbody>
+            <tr><th>CD</th>{DIFFICULTIES.map(([cd]) => <td key={cd}><strong>{cd}</strong></td>)}</tr>
+            <tr><th>Tarefa</th>{DIFFICULTIES.map(([cd, name]) => <td key={cd}>{name}</td>)}</tr>
+          </tbody>
+        </table>
+      </div>
+      <p className="small secondary mt">As CDs 25 e 30 são para personagens de nível alto ou para o grupo trabalhando junto.</p>
+
+      <Sub>Vantagem e desvantagem</Sub>
+      <p className="ref-p">Quando a situação ajuda ou atrapalha, o mestre escolhe como isso entra no teste:</p>
+      <div className="ref-table-wrap">
+        <table className="ref-table">
+          <thead><tr><th>Forma</th><th>Vantagem</th><th>Desvantagem</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Pontos</strong></td><td>Um bônus no resultado.</td><td>Uma penalidade no resultado.</td></tr>
+            <tr><td><strong>Dificuldade</strong></td><td>A CD diminui.</td><td>A CD aumenta.</td></tr>
+            <tr><td><strong>Dado extra</strong></td><td>Role mais um d20 e fique com o melhor.</td><td>Role mais um d20 e fique com o pior.</td></tr>
           </tbody>
         </table>
       </div>
@@ -579,11 +634,15 @@ function TestesSec() {
       <div className="ref-table-wrap">
         <table className="ref-table">
           <tbody>
-            <tr><td className="nowrap"><strong className="crit">20 no dado</strong></td><td>Crítico. Algumas habilidades aumentam a margem: “Crítico 18” significa crítico com 18, 19 ou 20.</td></tr>
-            <tr><td className="nowrap"><strong className="fumble">1 no dado</strong></td><td>Falha crítica.</td></tr>
+            <tr><td className="nowrap"><strong className="crit">20 no dado</strong></td><td>Crítico: é sempre sucesso, mesmo que o total não supere o alvo. Num ataque, role o dobro dos dados de dano (os bônus não dobram).</td></tr>
+            <tr><td className="nowrap"><strong className="fumble">1 no dado</strong></td><td>Falha crítica: é sempre falha, mesmo que o total supere o alvo.</td></tr>
           </tbody>
         </table>
       </div>
+      <ul className="ref-list mt">
+        <li>Algumas habilidades aumentam a margem: “Crítico 18” significa crítico com 18, 19 ou 20. O 18 e o 19 ainda precisam superar o alvo.</li>
+        <li>Se os dois lados de um teste oposto tiram 20 no dado, vale a regra do empate: quem age falha.</li>
+      </ul>
 
       <Sub>Como escrever uma rolagem</Sub>
       <div className="ref-table-wrap">
@@ -609,6 +668,7 @@ function ClassesSec({ go }: { go: (id: SectionId) => void }) {
       <ul className="ref-list">
         <li>Ao subir de nível, escolha a classe que recebe o nível e uma habilidade dessa classe.</li>
         <li>Algumas habilidades exigem um nível mínimo <em>na classe</em> (não no personagem) ou um atributo mínimo.</li>
+        <li>O mestre decide quando vocês sobem de nível: num ponto da história, depois de um combate, ao fechar um caso. Não existe XP.</li>
         <li>Depois de ter {MAX_CLASSES} classes, os próximos níveis só podem ir para elas.</li>
         <li>Do nível {SPECIALIST_LEVEL + 1} ao {MAX_LEVEL}, os níveis vão para a classe especialista da sua combinação. <Link to="especialistas" go={go}>Ver especialistas</Link></li>
       </ul>
@@ -741,13 +801,18 @@ function VidaSec() {
         <table className="ref-table">
           <thead><tr><th>Situação</th><th>O que acontece</th></tr></thead>
           <tbody>
-            <tr><td><strong className="pv">PV em 0 ou menos</strong></td><td>Inconsciente. (Quem tem <em>Inabalável</em> continua de pé.)</td></tr>
+            <tr><td><strong className="pv">PV em 0 ou menos</strong></td><td>Inconsciente ou vulnerável, conforme a cena. (Quem tem <em>Inabalável</em> continua de pé.)</td></tr>
             <tr><td><strong className="pv">PV no limite de morte</strong></td><td>Morte. O limite é −10 ou −metade do PV máximo, o que for mais negativo.</td></tr>
             <tr><td><strong className="pe">PE em 0</strong></td><td>Não pode conjurar nem usar habilidades. Passivas continuam valendo.</td></tr>
             <tr><td><strong className="clareza">Clareza em 0</strong></td><td>Não pode apurar hipóteses nem abrir inquéritos até descansar.</td></tr>
           </tbody>
         </table>
       </div>
+
+      <Callout kind="warn" title="Caiu? O grupo precisa agir">
+        Sem ajuda dos aliados, cair com 0 PV costuma levar à morte. Se o personagem sangra, fica com sequelas ou
+        até abre espaço para uma possessão, quem decide é o mestre: a história manda.
+      </Callout>
 
       <Sub>Descanso</Sub>
       <p className="small secondary">
@@ -769,6 +834,53 @@ function VidaSec() {
       <Callout kind="warn" title="Perdas permanentes">
         Alguns efeitos (como pactos) reduzem o PV ou PE <em>máximo</em> de forma permanente. Só o mestre registra essas perdas.
       </Callout>
+    </Section>
+  );
+}
+
+function CombateSec({ go }: { go: (id: SectionId) => void }) {
+  return (
+    <Section id="combate" title="Turno e ataque" lead="Cada um age na sua vez, até todos terem agido. Isso é uma rodada. Depois, a ordem recomeça.">
+      <Sub>Quem age primeiro</Sub>
+      <p className="ref-p">No começo do combate, todos fazem um teste de {A('DES')}. O maior resultado age primeiro, e a ordem segue até o menor. O mestre monta a fila no site.</p>
+
+      <Sub>O seu turno</Sub>
+      <p className="ref-p">Em cada turno você tem <strong>uma ação principal</strong> e <strong>uma ação de movimentação</strong>, na ordem que quiser.</p>
+      <div className="ref-table-wrap">
+        <table className="ref-table">
+          <thead><tr><th>Ação</th><th>O que dá para fazer</th></tr></thead>
+          <tbody>
+            <tr><td className="nowrap"><strong>Principal</strong></td><td>Atacar, conjurar, usar uma habilidade ou fazer uma <Link to="manobras" go={go}>manobra</Link> no lugar do ataque.</td></tr>
+            <tr><td className="nowrap"><strong>Movimentação</strong></td><td>Andar até o seu deslocamento (normalmente {DEFAULT_MOVEMENT} m) ou fazer algo simples, como levantar ou sacar uma arma média.</td></tr>
+            <tr><td className="nowrap"><strong>Livre</strong></td><td>Coisas rápidas, que não gastam ação: falar uma frase, soltar algo da mão.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <Callout kind="tip">Você pode trocar a ação principal por outra de movimentação, para andar duas vezes ou levantar e correr no mesmo turno.</Callout>
+
+      <Sub>Atacar</Sub>
+      <p className="ref-p">Role <strong>1d20 + atributo + bônus de nível</strong> contra a DEF do alvo. O atributo depende do golpe e da arma:</p>
+      <div className="ref-table-wrap">
+        <table className="ref-table">
+          <tbody>
+            <tr><td className="nowrap">{A('FOR')}</td><td><strong>Golpes pesados:</strong> machados, martelos, maças, socos e chutes.</td></tr>
+            <tr><td className="nowrap">{A('DES')}</td><td><strong>Armas rápidas ou à distância:</strong> adagas, espadas, bastões, arcos e armas de fogo.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p className="small secondary mt">Se acertar, role o dano da arma e desconte a <Link to="dano" go={go}>RD</Link> do alvo. Com 20 no dado, role o dobro dos dados de dano. Habilidades dizem na descrição qual atributo usam.</p>
+
+      <Sub>Alcances</Sub>
+      <div className="ref-table-wrap">
+        <table className="ref-table ref-compact">
+          <tbody>
+            <tr><th>Alcance</th>{RANGES.map(([n]) => <td key={n}>{n}</td>)}</tr>
+            <tr><th>Distância</th>{RANGES.map(([n, m]) => <td key={n}><strong>{m} m</strong></td>)}</tr>
+            <tr><th>No mapa</th>{RANGES.map(([n, , squares]) => <td key={n}>{squares}</td>)}</tr>
+          </tbody>
+        </table>
+      </div>
+      <p className="small secondary mt">Poucas armas passam disso (alcance extremo); nelas, o mestre decide até onde o tiro chega.</p>
     </Section>
   );
 }
@@ -828,7 +940,7 @@ function ManobrasSec({ go }: { go: (id: SectionId) => void }) {
       <ul className="ref-list">
         <li><strong>Para você:</strong> uma mão fica ocupada enquanto o agarrão durar. Você pode se mover com metade do deslocamento, arrastando o alvo junto. Soltar é ação livre.</li>
         <li><strong>Com a outra mão</strong> você pode atacar o alvo normalmente ou <strong>estrangulá-lo</strong>: um ataque corpo a corpo que causa <strong>1d3</strong> de dano.</li>
-        <li><strong>Para se soltar,</strong> o alvo gasta uma ação padrão e precisa vencer um teste de manobra oposto contra você.</li>
+        <li><strong>Para se soltar,</strong> o alvo gasta a ação principal e precisa vencer um teste de manobra oposto contra você.</li>
         <li><strong>Atirar no agarrão é arriscado:</strong> ataques à distância contra qualquer um dos dois têm <strong>50% de chance</strong> de acertar a criatura errada.</li>
       </ul>
 
@@ -874,10 +986,7 @@ function CondicoesSec() {
         <table className="ref-table">
           <thead><tr><th>Condição</th><th>Efeito</th></tr></thead>
           <tbody>
-            <tr><td className="nowrap"><strong>Agarrado</strong></td><td>Desprevenido e imóvel. Sofre −2 em testes de ataque e só ataca com armas leves. Para se soltar: ação padrão e vencer um teste de manobra oposto.</td></tr>
-            <tr><td className="nowrap"><strong>Caído</strong></td><td>Sofre −5 em ataques corpo a corpo e o deslocamento cai para 1,5 m. Na DEF, sofre −5 contra ataques corpo a corpo e recebe +5 contra ataques à distância. Levantar custa uma ação de movimentação.</td></tr>
-            <tr><td className="nowrap"><strong>Desprevenido</strong></td><td>Sofre −5 na DEF.</td></tr>
-            <tr><td className="nowrap"><strong>Imóvel</strong></td><td>Deslocamento 0.</td></tr>
+            {CONDITIONS.map(([name, effect]) => <tr key={name}><td className="nowrap"><strong>{name}</strong></td><td>{effect}</td></tr>)}
           </tbody>
         </table>
       </div>
@@ -950,6 +1059,7 @@ function ItensSec() {
   return (
     <Section id="itens" title="Itens" lead="Itens só dão bônus enquanto estão equipados e inteiros. Eles também podem ser atacados e quebrar.">
       <ul className="ref-list">
+        <li>O que você tem no começo é combinado com o mestre. Se não está no <strong>inventário</strong>, você não tem.</li>
         <li><strong>Equipar</strong> aplica os bônus do item (DEF, RD física, RD mágica) na sua ficha.</li>
         <li>Todo item é de <strong>1 mão</strong>, <strong>2 mãos</strong> ou <strong>veste</strong>. O personagem tem duas mãos: dá para equipar duas armas de uma mão, arma e escudo, ou uma arma de duas mãos. Armas que podem ser usadas dos dois jeitos contam como 1 mão; o resto se resolve na mesa.</li>
         <li><strong>Só uma proteção</strong> equipada por vez. Outras vestes (colar, óculos, máscara...) não têm limite; o mestre decide se elas se anulam ou dão desvantagem.</li>
@@ -1019,8 +1129,11 @@ const GLOSSARY: Array<[string, ReactNode]> = [
   ['VON', 'Vontade: 10 + FÉ. Alvo de efeitos sobrenaturais contra você.'],
   ['RD', 'Redução de Dano. Física ou mágica; descontada de cada golpe.'],
   ['Teste', '1d20 + atributo + bônus de nível, que precisa superar um alvo.'],
+  ['CD', 'Classe de Dificuldade: o alvo de um teste que não é contra a defesa de ninguém. FÉ(20) é um teste de FÉ contra CD 20.'],
+  ['Vantagem', 'Ajuda da situação: um bônus, uma CD menor ou um d20 extra para ficar com o melhor. A desvantagem é o contrário.'],
+  ['Alcance', `Distância de um ataque ou habilidade: ${RANGES.map(([n, m]) => `${n.toLowerCase()} ${m} m`).join(', ')}.`],
   ['Bônus de nível', '+1 em todos os testes a cada nível par.'],
-  ['Crítico', '20 natural no d20 (ou a margem indicada pela habilidade).'],
+  ['Crítico', '20 natural no d20 (ou a margem indicada pela habilidade). Dobra os dados de dano; o 20 é sempre sucesso.'],
   ['Nível de classe', 'Quantos níveis você tem naquela classe. Diferente do nível do personagem.'],
   ['Título', 'Nome dado pela combinação das suas classes (ex.: Paladino).'],
   ['Classe especialista', `Classe dos níveis ${SPECIALIST_LEVEL + 1} a ${MAX_LEVEL}, definida pela combinação das suas classes (ex.: Necromago).`],
@@ -1029,8 +1142,8 @@ const GLOSSARY: Array<[string, ReactNode]> = [
   ['Passiva / Ativa', 'Passiva vale sempre; ativa precisa ser usada e costuma custar PE.'],
   ['Catalisador', 'Objeto sagrado, profano ou etéreo exigido por certas habilidades.'],
   ['Durabilidade', 'PV, RD e DEF de um objeto. Com 0 PV, ele quebra.'],
-  ['Ação de movimentação', 'Ação curta do turno, usada por algumas habilidades (ex.: Oração).'],
-  ['Ação padrão', 'A ação principal do turno, como atacar.'],
+  ['Ação de movimentação', 'Deslocar-se ou fazer algo simples, como levantar ou sacar uma arma. Algumas habilidades a usam (ex.: Oração).'],
+  ['Ação principal', 'A ação mais importante do turno, como atacar ou conjurar. Pode virar uma segunda ação de movimentação.'],
   ['Ação livre', 'Não gasta ação do turno.'],
   ['Manobra de combate', 'Ataque corpo a corpo para agarrar, derrubar, desarmar, empurrar, quebrar ou atropelar em vez de causar dano.'],
   ['Teste oposto', 'Os dois lados rolam; quem age precisa superar o resultado do outro.'],
